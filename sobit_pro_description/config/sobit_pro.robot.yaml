@@ -1,0 +1,159 @@
+schema_version: 2
+robot_id: sobit_pro
+version: "1.0.0"
+namespace: sobit_pro
+description_package: sobit_pro_description
+
+# Described with the merged dual servos (one joint per axis); the shoulder/elbow twin
+# joints exist only in the default render and are real-robot-only.
+urdf:
+  xacro: robots/sobit_pro_robot.urdf.xacro
+  args:
+    enable_gz: "True"
+    merge_dual_servos: "True"
+
+base_frame: base_footprint
+odom_frame: odom
+joint_states_topic: joint_states
+
+# Joint order is the VLA dataset feature order; do not reorder.
+groups:
+  - name: head
+    controller: head_trajectory_controller
+    interface: trajectory
+    kind: position
+    joints:
+      - head_pan_joint
+      - head_tilt_joint
+
+  - name: arm
+    controller: arm_trajectory_controller
+    interface: trajectory
+    kind: position
+    joints:
+      - arm_shoulder_1_tilt_joint
+      - arm_elbow_upper_1_tilt_joint
+      - arm_elbow_lower_tilt_joint
+      - arm_elbow_lower_pan_joint
+      - arm_wrist_tilt_joint
+
+  - name: hand
+    controller: hand_trajectory_controller
+    interface: trajectory
+    kind: position
+    uncommanded_joints:
+      - hand_inner_l_joint
+      - hand_outer_l_joint
+      - hand_outer_r_joint
+      - hand_finger_l_joint
+      - hand_finger_r_joint
+    joints:
+      - hand_joint
+
+# Swerve base: sobit_pro_control turns cmd_vel into steer trajectories and wheel velocities.
+mobile_base:
+  command_topic: cmd_vel
+  odom_topic: odom
+  has_vel_x: true
+  has_vel_y: true
+  has_vel_z: false
+  has_vel_theta: true
+  controllers:
+    - name: wheel_steer
+      controller: steer_joint_trajectory_controller
+      interface: trajectory
+      kind: position
+      joints: [wheel_f_l_steer_joint, wheel_f_r_steer_joint, wheel_b_l_steer_joint, wheel_b_r_steer_joint]
+    - name: wheel_drive
+      controller: velocity_controller
+      interface: group
+      kind: velocity
+      joints: [wheel_f_l_drive_joint, wheel_f_r_drive_joint, wheel_b_l_drive_joint, wheel_b_r_drive_joint]
+
+# Topics follow the SOBIT HOME layout. The gz bridge differs: head_camera/color|depth,
+# head_camera/camera_info and <ns>/scan (the real Xtion driver uses rgb/ and depth_registered/).
+sensors:
+  cameras:
+    - name: head_camera
+      frame: head_camera_link
+      model: asus_xtion
+      color:
+        frame: head_camera_rgb_optical_frame
+        raw_topic: head_camera/color/image_raw
+        compressed_topic: head_camera/color/image_raw/compressed
+        info_topic: head_camera/color/camera_info
+        width: 640
+        height: 480
+        fps: 30
+      depth:
+        frame: head_camera_depth_optical_frame
+        raw_topic: head_camera/depth/image_raw
+        compressed_topic: head_camera/depth/image_raw/compressedDepth
+        info_topic: head_camera/depth/camera_info
+        points_topic: head_camera/depth/points
+        encoding: 16UC1
+        width: 640
+        height: 480
+        fps: 30
+        range_m: [0.8, 3.5]
+
+    - name: hand_camera
+      frame: hand_camera_link
+      model: realsense_d405
+      color:
+        frame: hand_camera_color_optical_frame
+        raw_topic: hand_camera/color/image_raw
+        compressed_topic: hand_camera/color/image_raw/compressed
+        info_topic: hand_camera/color/camera_info
+        width: 848
+        height: 480
+        fps: 5
+      depth:
+        frame: hand_camera_depth_optical_frame
+        raw_topic: hand_camera/depth/image_rect_raw
+        compressed_topic: hand_camera/depth/image_rect_raw/compressedDepth
+        info_topic: hand_camera/depth/camera_info
+        points_topic: hand_camera/depth/points
+        encoding: 16UC1
+        width: 848
+        height: 480
+        fps: 5
+        range_m: [0.07, 0.5]
+
+    # The URDF has no optical frames for the D415 on the top plate, so the streams name its link.
+    - name: plate_camera
+      frame: plate_top_camera_link
+      model: realsense_d415
+      color:
+        frame: plate_top_camera_link
+        raw_topic: plate_camera/color/image_raw
+        compressed_topic: plate_camera/color/image_raw/compressed
+        info_topic: plate_camera/color/camera_info
+        width: 640
+        height: 480
+        fps: 30
+      depth:
+        frame: plate_top_camera_link
+        raw_topic: plate_camera/depth/image_rect_raw
+        compressed_topic: plate_camera/depth/image_rect_raw/compressedDepth
+        info_topic: plate_camera/depth/camera_info
+        points_topic: plate_camera/depth/points
+        encoding: 16UC1
+        width: 640
+        height: 480
+        fps: 30
+        range_m: [0.3, 10.0]
+
+  lidars:
+    - name: lidar
+      frame: lidar_laser
+      scan_topic: scan
+      points_topic: scan/points
+
+# The hand is a gripper with one commanded joint; no servo/teleop contract is defined yet.
+ee:
+  - name: hand
+    ee_link: hand_base_link
+    reference_frame: base_footprint
+
+excluded_joints: []
