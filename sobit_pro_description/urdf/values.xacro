@@ -4,4 +4,14 @@
 
   <xacro:property name="M_PI" value="3.14159265359" />
 
+  <!-- Sim headroom on datasheet stall torque (as SOBIT HOME) -->
+  <xacro:property name="effort_ratio"        value="100.0" />
+  <xacro:property name="finger_effort_ratio" value="1.0" />
+
+  <!-- Stall torque [Nm] at 12 V (ROBOTIS datasheets) -->
+  <!-- README lists "XM430-W320", which is not a ROBOTIS model; W350 assumed -->
+  <xacro:property name="xm540_w150_stall" value="7.3" />
+  <xacro:property name="xm430_w350_stall" value="4.1" />
+  <xacro:property name="xm430_w210_stall" value="3.0" />
+
 </robot>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<robot name="sobit_pro_inertial" xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <!-- Inertials come from a YAML file keyed by link name; override the path with inertials_file -->
+  <xacro:arg name="inertials_file" default="$(find sobit_pro_description)/config/inertials.yaml" />
+  <xacro:property name="inertials" value="${xacro.load_yaml('$(arg inertials_file)')}" />
+
+  <xacro:macro name="link_inertial" params="link">
+    <xacro:property name="d" value="${inertials[link]}" />
+    <inertial>
+      <origin xyz="${d['origin']['xyz'][0]} ${d['origin']['xyz'][1]} ${d['origin']['xyz'][2]}"
+              rpy="${d['origin']['rpy'][0]} ${d['origin']['rpy'][1]} ${d['origin']['rpy'][2]}" />
+      <mass value="${d['mass']}" />
+      <inertia ixx="${d['inertia']['ixx']}" ixy="${d['inertia']['ixy']}" ixz="${d['inertia']['ixz']}"
+               iyy="${d['inertia']['iyy']}" iyz="${d['inertia']['iyz']}" izz="${d['inertia']['izz']}" />
+    </inertial>
+  </xacro:macro>
+
+</robot>

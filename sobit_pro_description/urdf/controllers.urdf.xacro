@@ -38,24 +38,26 @@
           <state_interface name="effort"/>
         </joint>
 
-        <joint name="arm_shoulder_2_tilt_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
-            <param name="id">12</param>
-            <param name="control_mode">0</param>
-            <param name="interface">rs</param>
-            <param name="Return_Delay_Time">0</param>
-          </xacro:unless>
-          <command_interface name="position">
-            <param name="min">-1.570796327</param>
-            <param name="max">1.570796327</param>
-          </command_interface>
-          <!-- <command_interface name="velocity"/> -->
-          <state_interface name="position">
-            <param name="initial_value">-1.57</param>
-          </state_interface>  
-          <state_interface name="velocity"/>
-          <state_interface name="effort"/>
-        </joint>
+        <xacro:unless value="${$(arg merge_dual_servos)}">
+          <joint name="arm_shoulder_2_tilt_joint">
+            <xacro:unless value="${$(arg enable_gz)}">
+              <param name="id">12</param>
+              <param name="control_mode">0</param>
+              <param name="interface">rs</param>
+              <param name="Return_Delay_Time">0</param>
+            </xacro:unless>
+            <command_interface name="position">
+              <param name="min">-1.570796327</param>
+              <param name="max">1.570796327</param>
+            </command_interface>
+            <!-- <command_interface name="velocity"/> -->
+            <state_interface name="position">
+              <param name="initial_value">-1.57</param>
+            </state_interface>  
+            <state_interface name="velocity"/>
+            <state_interface name="effort"/>
+          </joint>
+        </xacro:unless>
 
         <joint name="arm_elbow_upper_1_tilt_joint">
           <xacro:unless value="${$(arg enable_gz)}">
@@ -76,24 +78,26 @@
           <state_interface name="effort"/>
         </joint>
 
-        <joint name="arm_elbow_upper_2_tilt_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
-            <param name="id">14</param>
-            <param name="control_mode">0</param>
-            <param name="interface">rs</param>
-            <param name="Return_Delay_Time">0</param>
-          </xacro:unless>
-          <command_interface name="position">
-            <param name="min">-1.570796327</param>
-            <param name="max">1.570796327</param>
-          </command_interface>
-          <!-- <command_interface name="velocity"/> -->
-          <state_interface name="position">
-            <param name="initial_value">-1.57</param>
-          </state_interface>  
-          <state_interface name="velocity"/>
-          <state_interface name="effort"/>
-        </joint>
+        <xacro:unless value="${$(arg merge_dual_servos)}">
+          <joint name="arm_elbow_upper_2_tilt_joint">
+            <xacro:unless value="${$(arg enable_gz)}">
+              <param name="id">14</param>
+              <param name="control_mode">0</param>
+              <param name="interface">rs</param>
+              <param name="Return_Delay_Time">0</param>
+            </xacro:unless>
+            <command_interface name="position">
+              <param name="min">-1.570796327</param>
+              <param name="max">1.570796327</param>
+            </command_interface>
+            <!-- <command_interface name="velocity"/> -->
+            <state_interface name="position">
+              <param name="initial_value">-1.57</param>
+            </state_interface>  
+            <state_interface name="velocity"/>
+            <state_interface name="effort"/>
+          </joint>
+        </xacro:unless>
 
         <joint name="arm_elbow_lower_tilt_joint">
           <xacro:unless value="${$(arg enable_gz)}">
@@ -383,7 +387,12 @@
           <ros>
             <namespace>$(arg robot_name)</namespace>
           </ros>
-          <parameters>$(find sobit_pro_control)/config/controllers.yaml</parameters>
+          <xacro:unless value="${$(arg merge_dual_servos)}">
+            <parameters>$(find sobit_pro_control)/config/controllers.yaml</parameters>
+          </xacro:unless>
+          <xacro:if value="${$(arg merge_dual_servos)}">
+            <parameters>$(find sobit_pro_control)/config/controllers_merged.yaml</parameters>
+          </xacro:if>
         </plugin>
       </gazebo>
     </xacro:if>

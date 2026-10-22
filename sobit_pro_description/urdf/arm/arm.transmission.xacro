@@ -4,9 +4,13 @@
   <xacro:macro name="arm_transmission" params="prefix">
 
     <xacro:SimpleTransmissionPosition joint="${prefix}_shoulder_1_tilt_joint"    reduction="1" />
-    <xacro:SimpleTransmissionPosition joint="${prefix}_shoulder_2_tilt_joint"    reduction="1" />
+    <xacro:unless value="${$(arg merge_dual_servos)}">
+      <xacro:SimpleTransmissionPosition joint="${prefix}_shoulder_2_tilt_joint"    reduction="1" />
+    </xacro:unless>
     <xacro:SimpleTransmissionPosition joint="${prefix}_elbow_upper_1_tilt_joint" reduction="1" />
-    <xacro:SimpleTransmissionPosition joint="${prefix}_elbow_upper_2_tilt_joint" reduction="1" />
+    <xacro:unless value="${$(arg merge_dual_servos)}">
+      <xacro:SimpleTransmissionPosition joint="${prefix}_elbow_upper_2_tilt_joint" reduction="1" />
+    </xacro:unless>
     <xacro:SimpleTransmissionPosition joint="${prefix}_elbow_lower_tilt_joint"   reduction="1" />
     <xacro:SimpleTransmissionPosition joint="${prefix}_elbow_lower_pan_joint"    reduction="1" />
     <xacro:SimpleTransmissionPosition joint="${prefix}_wrist_tilt_joint"         reduction="1" />

@@ -1,0 +1,302 @@
+# Link inertials, loaded by urdf/inertial.xacro (override with arg inertials_file);
+# estimated by scripts/estimate_inertials.py
+plate_bottom_link:
+  mass: 5.12245
+  origin:
+    xyz: [-0.0, -0.0, 0.03486]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.0246876, ixy: -3.60465e-13, ixz: -3.096317e-13, iyy: 0.0291841, iyz: -2.204329e-13, izz: 0.04903525}
+
+plate_middle_link:
+  mass: 3.66886
+  origin:
+    xyz: [-0.0, 0.0, 0.12768]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.04563928, ixy: 9.227175e-05, ixz: -9.37202e-07, iyy: 0.05430986, iyz: 5.027686e-07, izz: 0.05816357}
+
+plate_top_link:
+  mass: 0.87676
+  origin:
+    xyz: [-0.0279, -0.01677, 0.00328]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.005698911, ixy: -0.001104028, ixz: 0.0007246921, iyy: 0.006863581, iyz: 0.0004364007, izz: 0.01172144}
+
+wheel_f_l_steer_base_link:
+  mass: 0.12471
+  origin:
+    xyz: [0.00548, -0.0, -0.03217]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 5.540413e-05, ixy: -5.574753e-09, ixz: -2.582978e-07, iyy: 6.911704e-05, iyz: 2.284857e-08, izz: 6.094321e-05}
+
+wheel_b_l_steer_base_link:
+  mass: 0.12471
+  origin:
+    xyz: [0.00548, -0.0, -0.03217]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 5.540413e-05, ixy: -5.574753e-09, ixz: -2.582978e-07, iyy: 6.911704e-05, iyz: 2.284857e-08, izz: 6.094321e-05}
+
+wheel_b_r_steer_base_link:
+  mass: 0.12471
+  origin:
+    xyz: [0.00548, -0.0, -0.03217]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 5.540413e-05, ixy: -5.574753e-09, ixz: -2.582978e-07, iyy: 6.911704e-05, iyz: 2.284857e-08, izz: 6.094321e-05}
+
+wheel_f_r_steer_base_link:
+  mass: 0.12471
+  origin:
+    xyz: [0.00548, -0.0, -0.03217]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 5.540413e-05, ixy: -5.574753e-09, ixz: -2.582978e-07, iyy: 6.911704e-05, iyz: 2.284857e-08, izz: 6.094321e-05}
+
+wheel_f_l_steer_link:
+  mass: 0.39733
+  origin:
+    xyz: [0.02179, -3e-05, -0.10464]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.001430411, ixy: 2.054515e-07, ixz: -0.00016868, iyy: 0.001102636, iyz: 1.469775e-07, izz: 0.0009956622}
+
+wheel_b_l_steer_link:
+  mass: 0.39733
+  origin:
+    xyz: [0.02179, -3e-05, -0.10464]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.001430411, ixy: 2.054515e-07, ixz: -0.00016868, iyy: 0.001102636, iyz: 1.469775e-07, izz: 0.0009956622}
+
+wheel_b_r_steer_link:
+  mass: 0.39733
+  origin:
+    xyz: [0.02179, -3e-05, -0.10464]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.001430411, ixy: 2.054515e-07, ixz: -0.00016868, iyy: 0.001102636, iyz: 1.469775e-07, izz: 0.0009956622}
+
+wheel_f_r_steer_link:
+  mass: 0.39733
+  origin:
+    xyz: [0.02179, -3e-05, -0.10464]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.001430411, ixy: 2.054515e-07, ixz: -0.00016868, iyy: 0.001102636, iyz: 1.469775e-07, izz: 0.0009956622}
+
+wheel_f_l_drive_link:
+  mass: 0.2
+  origin:
+    xyz: [-0.02, 0.0, 0.0]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.00012, ixy: 0.0, ixz: 0.0, iyy: 0.00012, iyz: 0.0, izz: 0.00012}
+
+wheel_b_l_drive_link:
+  mass: 0.2
+  origin:
+    xyz: [-0.02, 0.0, 0.0]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.00012, ixy: 0.0, ixz: 0.0, iyy: 0.00012, iyz: 0.0, izz: 0.00012}
+
+wheel_b_r_drive_link:
+  mass: 0.2
+  origin:
+    xyz: [-0.02, 0.0, 0.0]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.00012, ixy: 0.0, ixz: 0.0, iyy: 0.00012, iyz: 0.0, izz: 0.00012}
+
+wheel_f_r_drive_link:
+  mass: 0.2
+  origin:
+    xyz: [-0.02, 0.0, 0.0]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.00012, ixy: 0.0, ixz: 0.0, iyy: 0.00012, iyz: 0.0, izz: 0.00012}
+
+cover_link:
+  mass: 0.69992
+  origin:
+    xyz: [-0.08333, -0.0, -0.20054]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.02460287, ixy: 3.508638e-09, ixz: 0.001927609, iyy: 0.01286916, iyz: -3.46298e-06, izz: 0.02232427}
+
+back_base_link:
+  mass: 0.10696
+  origin:
+    xyz: [0.00479, -0.0, 0.22364]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.003099201, ixy: -3.624175e-07, ixz: -0.0001554489, iyy: 0.003121145, iyz: -1.035063e-08, izz: 6.220951e-05}
+
+head_base_link:
+  mass: 0.12198
+  origin:
+    xyz: [0.03293, 0.0, 0.01243]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 4.179744e-05, ixy: 3.707404e-15, ixz: -1.073801e-05, iyy: 6.017568e-05, iyz: 7.748547e-15, izz: 5.260007e-05}
+
+head_pan_link:
+  mass: 0.10967
+  origin:
+    xyz: [-0.0, -0.0001, 0.03727]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 3.448551e-05, ixy: 8.068187e-14, ixz: -1.287725e-14, iyy: 2.415361e-05, iyz: -7.342189e-08, izz: 2.4979e-05}
+
+head_tilt_link:
+  mass: 0.01268
+  origin:
+    xyz: [0.00158, 0.0, 0.03228]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 2.773032e-06, ixy: 4.399636e-12, ixz: 3.787896e-08, iyy: 2.153636e-06, iyz: 2.190641e-13, izz: 3.829824e-06}
+
+mic_base_link:
+  mass: 0.03264
+  origin:
+    xyz: [0.00898, -0.03412, -0.01311]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 7.218993e-05, ixy: -4.169615e-06, ixz: -1.222179e-06, iyy: 2.094876e-05, iyz: 1.426702e-05, izz: 6.788318e-05}
+
+mic_link:
+  mass: 0.06719
+  origin:
+    xyz: [0.04269, -0.0056, 0.05701]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 8.552991e-05, ixy: -3.714537e-09, ixz: -0.0001639972, iyy: 0.0004276599, iyz: -9.386241e-10, izz: 0.0003461179}
+
+arm_base_link:
+  mass: 0.67262
+  origin:
+    xyz: [0.12666, 0.0, 0.02013]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.0007379916, ixy: 8.517002e-13, ixz: -7.170448e-05, iyy: 0.001314222, iyz: -9.619112e-12, izz: 0.001856497}
+
+arm_shoulder_1_tilt_link:
+  mass: 0.23925
+  origin:
+    xyz: [0.13367, 0.0, 0.0004]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.0001442831, ixy: 1.011537e-08, ixz: 5.787375e-06, iyy: 0.0003267999, iyz: -5.793365e-08, izz: 0.0004115182}
+
+arm_shoulder_2_tilt_link:
+  mass: 0.08
+  origin:
+    xyz: [0.0807, 0.0, 0.0]
+    rpy: [0.0, 0.0, 1.570796326795]
+  inertia: {ixx: 0.00010296373333333332, ixy: 0.0, ixz: 0.0, iyy: 0.00011483333333333331, iyz: 0.0, izz: 0.00019314373333333333}
+
+arm_elbow_upper_1_tilt_link:
+  mass: 0.20352
+  origin:
+    xyz: [0.11665, -0.00013, 0.00297]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 6.183032e-05, ixy: 2.373184e-09, ixz: 2.436023e-05, iyy: 0.0004077924, iyz: -1.994336e-07, izz: 0.0004071216}
+
+arm_elbow_upper_2_tilt_link:
+  mass: 0.08
+  origin:
+    xyz: [0.0865, 0.0, 0.0]
+    rpy: [0.0, 0.0, 1.570796326795]
+  inertia: {ixx: 0.00011569333333333334, ixy: 0.0, ixz: 0.0, iyy: 2.3526666666666666e-05, iyz: 0.0, izz: 0.00012288666666666667}
+
+arm_elbow_lower_tilt_link:
+  mass: 0.08377
+  origin:
+    xyz: [0.02784, 0.0, -0.0]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 2.32214e-05, ixy: 4.520929e-20, ixz: -2.053728e-20, iyy: 1.37871e-05, iyz: 2.153885e-21, izz: 2.101912e-05}
+
+arm_elbow_lower_pan_link:
+  mass: 0.22574
+  origin:
+    xyz: [0.08315, -0.0001, 0.0003]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 7.936422e-05, ixy: 4.579484e-07, ixz: -1.100511e-05, iyy: 0.0004845929, iyz: -1.271928e-07, izz: 0.0004727976}
+
+hand_base_link:
+  mass: 0.17507
+  origin:
+    xyz: [0.05809, -0.00736, 0.01782]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.0001563505, ixy: 5.916361e-06, ixz: -1.345495e-05, iyy: 0.0001294124, iyz: 2.4902e-05, izz: 9.367366e-05}
+
+hand_inner_l_link:
+  mass: 0.01953
+  origin:
+    xyz: [0.0493, 5e-05, -0.03305]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 1.116147e-05, ixy: 1.800356e-08, ixz: 3.134544e-06, iyy: 4.289597e-05, iyz: -1.43335e-08, izz: 3.320555e-05}
+
+hand_link:
+  mass: 0.02145
+  origin:
+    xyz: [0.04516, -4e-05, -0.03211]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 1.240714e-05, ixy: -1.299749e-08, ixz: 4.243535e-06, iyy: 4.814507e-05, iyz: 1.232762e-08, izz: 3.737533e-05}
+
+hand_outer_l_link:
+  mass: 0.01703
+  origin:
+    xyz: [0.06583, 0.0, -0.028]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 6.783867e-06, ixy: -3.042716e-15, ixz: -4.585782e-15, iyy: 2.159229e-05, iyz: 2.275379e-14, izz: 1.513194e-05}
+
+hand_outer_r_link:
+  mass: 0.0178
+  origin:
+    xyz: [0.06549, -0.00073, -0.02876]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 7.090673e-06, ixy: -1.49563e-07, ixz: -7.715388e-08, iyy: 2.221792e-05, iyz: -2.636706e-07, izz: 1.562778e-05}
+
+hand_finger_l_link:
+  mass: 0.03425
+  origin:
+    xyz: [0.02184, 0.01055, -0.009]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 8.453874e-06, ixy: 6.113254e-06, ixz: 1.972101e-09, iyy: 3.798307e-05, iyz: -7.343966e-10, izz: 3.730206e-05}
+
+hand_finger_r_link:
+  mass: 0.03425
+  origin:
+    xyz: [0.02184, -0.01055, -0.009]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 8.453874e-06, ixy: -6.113254e-06, ixz: 1.9718e-09, iyy: 3.798307e-05, iyz: 7.342847e-10, izz: 3.730206e-05}
+
+lidar_base_link:
+  mass: 0.07216
+  origin:
+    xyz: [0.02796, 0.0, -0.00163]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.0002231977, ixy: 2.167542e-14, ixz: 3.653027e-06, iyy: 6.258843e-05, iyz: -2.152327e-15, izz: 0.0002838145}
+
+plate_top_camera_base_link:
+  mass: 0.04427
+  origin:
+    xyz: [0.15376, -0.005, -0.01335]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 3.108204e-05, ixy: 2.493704e-14, ixz: -2.518463e-06, iyy: 1.357568e-05, iyz: -2.920913e-14, izz: 4.188432e-05}
+
+head_camera_link:
+  mass: 0.17
+  origin:
+    xyz: [0.0, 0.0, 0.0]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 0.000102, ixy: 0.0, ixz: 0.0, iyy: 0.000102, iyz: 0.0, izz: 0.000102}
+
+arm_wrist_tilt_link:
+  mass: 0.05
+  origin:
+    xyz: [0.0, 0.0, 0.0]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 6.666666666666667e-06, ixy: 0.0, ixz: 0.0, iyy: 6.666666666666667e-06, iyz: 0.0, izz: 6.666666666666667e-06}
+
+lidar_laser:
+  mass: 0.13
+  origin:
+    xyz: [0.0, 0.0, 0.0]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 7.8e-05, ixy: 0.0, ixz: 0.0, iyy: 7.8e-05, iyz: 0.0, izz: 7.8e-05}
+
+hand_camera_link:
+  mass: 0.06
+  origin:
+    xyz: [0.0, 0.0, 0.0]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 3.6e-05, ixy: 0.0, ixz: 0.0, iyy: 3.6e-05, iyz: 0.0, izz: 3.6e-05}
+
+plate_top_camera_link:
+  mass: 0.072
+  origin:
+    xyz: [0.0, 0.0, 0.0]
+    rpy: [0.0, 0.0, 0.0]
+  inertia: {ixx: 4.32e-05, ixy: 0.0, ixz: 0.0, iyy: 4.32e-05, iyz: 0.0, izz: 4.32e-05}

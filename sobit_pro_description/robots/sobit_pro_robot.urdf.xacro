@@ -3,6 +3,7 @@
 
   <!-- Add Common Xacro: transmissions, colors -->
   <xacro:include filename="$(find sobit_pro_description)/urdf/values.xacro" />
+  <xacro:include filename="$(find sobit_pro_description)/urdf/inertial.xacro" />
   <xacro:include filename="$(find sobit_pro_description)/urdf/materials.urdf.xacro" />
   <xacro:include filename="$(find sobit_pro_description)/urdf/transmission.urdf.xacro" />
   <xacro:include filename="$(find sobit_pro_description)/urdf/controllers.urdf.xacro" />
@@ -42,6 +43,9 @@
   <xacro:arg name="enable_gz_lidar"           default="True" />
   <xacro:arg name="enable_gz_head_cam_color"  default="True" />
   <xacro:arg name="enable_gz_head_cam_depth"  default="True" />
+
+  <!-- Remove the twin servos (arm_shoulder_2, arm_elbow_upper_2); partners carry the doubled effort -->
+  <xacro:arg name="merge_dual_servos"         default="False" />
 
   <xacro:arg name="robot_name"                default="sobit_pro" />
   <xacro:arg name="head_camera_name"          default="xtion" />
