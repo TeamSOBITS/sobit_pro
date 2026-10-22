@@ -22,7 +22,13 @@ def generate_launch_description():
     arg_robot_coords_z = DeclareLaunchArgument('robot_coords_z', default_value='0')
     arg_robot_coords_Y = DeclareLaunchArgument('robot_coords_Y', default_value='0')
 
-    arg_enable_gz = DeclareLaunchArgument('enable_gz', default_value='False')
+    arg_enable_gz = DeclareLaunchArgument(
+        'enable_gz', default_value='False',
+        description='Gazebo (True) or real hardware (False). Superseded by simulator when that is set.')
+    arg_simulator = DeclareLaunchArgument(
+        'simulator', default_value='',
+        description="'' (derive from enable_gz) | none (real hardware) | gz | isaac (started externally)")
+    arg_enable_tf_prefix = DeclareLaunchArgument('enable_tf_prefix', default_value='True')
 
     arg_enable_mb = DeclareLaunchArgument('enable_mb', default_value='True')
     arg_enable_arm = DeclareLaunchArgument('enable_arm', default_value='True')
@@ -32,6 +38,9 @@ def generate_launch_description():
     arg_enable_gz_lidar = DeclareLaunchArgument('enable_gz_lidar', default_value='True')
     arg_enable_gz_head_cam_color = DeclareLaunchArgument('enable_gz_head_cam_color', default_value='True')
     arg_enable_gz_head_cam_depth = DeclareLaunchArgument('enable_gz_head_cam_depth', default_value='True')
+
+    arg_enable_gz_hand_cam_depth = DeclareLaunchArgument('enable_gz_hand_cam_depth', default_value='True')
+    arg_enable_gz_plate_cam_depth = DeclareLaunchArgument('enable_gz_plate_cam_depth', default_value='True')
 
     arg_use_serial_urg = DeclareLaunchArgument('use_serial_urg', default_value='False')
 
@@ -43,6 +52,8 @@ def generate_launch_description():
         arg_robot_coords_z,
         arg_robot_coords_Y,
         arg_enable_gz,
+        arg_simulator,
+        arg_enable_tf_prefix,
         arg_enable_mb,
         arg_enable_arm,
         arg_enable_hand,
@@ -50,6 +61,8 @@ def generate_launch_description():
         arg_enable_gz_lidar,
         arg_enable_gz_head_cam_color,
         arg_enable_gz_head_cam_depth,
+        arg_enable_gz_hand_cam_depth,
+        arg_enable_gz_plate_cam_depth,
         arg_use_serial_urg,
         OpaqueFunction(function = launch_gz),
     ])
@@ -65,6 +78,8 @@ def launch_gz(context, *args, **kwargs):
     robot_coords_Y = LaunchConfiguration('robot_coords_Y').perform(context)
 
     enable_gz = LaunchConfiguration('enable_gz').perform(context)
+    simulator = LaunchConfiguration('simulator').perform(context).strip().lower()
+    enable_tf_prefix = LaunchConfiguration('enable_tf_prefix').perform(context).lower() in ('true', '1', 'yes')
 
     enable_mb = LaunchConfiguration('enable_mb').perform(context)
     enable_arm = LaunchConfiguration('enable_arm').perform(context)
@@ -75,7 +90,21 @@ def launch_gz(context, *args, **kwargs):
     enable_gz_head_cam_color = LaunchConfiguration('enable_gz_head_cam_color').perform(context)
     enable_gz_head_cam_depth = LaunchConfiguration('enable_gz_head_cam_depth').perform(context)
 
+    enable_gz_hand_cam_depth = LaunchConfiguration('enable_gz_hand_cam_depth').perform(context).lower() in ('true', '1', 'yes')
+    enable_gz_plate_cam_depth = LaunchConfiguration('enable_gz_plate_cam_depth').perform(context).lower() in ('true', '1', 'yes')
+
     use_serial_urg = LaunchConfiguration('use_serial_urg').perform(context)
+
+    if not simulator:
+        simulator = 'gz' if enable_gz == 'True' else 'none'
+    elif simulator not in ('none', 'gz', 'isaac'):
+        print(f"Unknown simulator '{simulator}'. Use 'none', 'gz' or 'isaac'.")
+        exit(1)
+    enable_gz = 'True' if simulator == 'gz' else 'False'
+    is_sim = simulator in ('gz', 'isaac')
+    isaac = simulator == 'isaac'
+    # Isaac's controller_manager lives in the robot USD and only appears once the sim plays
+    spawner_timeout = ['--controller-manager-timeout', '120', '--switch-timeout', '30'] if isaac else []
 
     robot_description = os.path.join(get_package_share_directory(
         'sobit_pro_description'), 
@@ -89,7 +118,9 @@ def launch_gz(context, *args, **kwargs):
             'enable_arm'  : enable_arm,
             'enable_hand' : enable_hand,
             'enable_head' : enable_head,
-            'enable_gz'   : enable_gz,
+            # The Isaac USD is exported from the merged model (no twin servo joints), so the TF tree must match
+            'enable_gz'   : 'True' if is_sim else 'False',
+            'merge_dual_servos': 'True' if isaac else 'False',
             'robot_name'  : robot_name,
             'head_camera_name': head_camera_name,
             'enable_gz_lidar': enable_gz_lidar,
@@ -104,7 +135,7 @@ def launch_gz(context, *args, **kwargs):
         urg_config = os.path.join(get_package_share_directory("sobit_pro_bringup"), "config", "serial_urg_node_params.yaml")
 
 
-    if enable_gz == 'False':
+    if simulator == 'none':
         controller_config = os.path.join(get_package_share_directory(
             'sobit_pro_control'),
             'config',
@@ -183,7 +214,7 @@ def launch_gz(context, *args, **kwargs):
         namespace=robot_name,
         arguments=[
             'joint_state_broadcaster',
-            '-c', 'controller_manager',
+            '-c', 'controller_manager', *spawner_timeout,
             ],
     )
 
@@ -194,7 +225,7 @@ def launch_gz(context, *args, **kwargs):
     #     namespace=robot_name,
     #     arguments=[
     #         'joint_trajectory_controller',
-    #         '-c', 'controller_manager', '--activate'
+    #         '-c', 'controller_manager', '--activate', *spawner_timeout
     #         ],
     # )
     head_trajectory_controller = Node(
@@ -204,7 +235,7 @@ def launch_gz(context, *args, **kwargs):
         namespace=robot_name,
         arguments=[
             'head_trajectory_controller',
-            '-c', 'controller_manager', '--activate'
+            '-c', 'controller_manager', '--activate', *spawner_timeout
             ],
     )
 
@@ -215,7 +246,7 @@ def launch_gz(context, *args, **kwargs):
         namespace=robot_name,
         arguments=[
             'arm_trajectory_controller',
-            '-c', 'controller_manager', '--activate'
+            '-c', 'controller_manager', '--activate', *spawner_timeout
             ],
     )
 
@@ -226,7 +257,7 @@ def launch_gz(context, *args, **kwargs):
         namespace=robot_name,
         arguments=[
             'hand_trajectory_controller',
-            '-c', 'controller_manager', '--activate'
+            '-c', 'controller_manager', '--activate', *spawner_timeout
             ],
     )
 
@@ -237,7 +268,7 @@ def launch_gz(context, *args, **kwargs):
         namespace=robot_name,
         arguments=[
             'steer_joint_trajectory_controller',
-            '-c', 'controller_manager', '--activate'
+            '-c', 'controller_manager', '--activate', *spawner_timeout
             ],
     )
 
@@ -248,7 +279,7 @@ def launch_gz(context, *args, **kwargs):
         namespace=robot_name,
         arguments=[
             'velocity_controller',
-            '-c', 'controller_manager', '--activate'
+            '-c', 'controller_manager', '--activate', *spawner_timeout
             ],
     )
 
@@ -258,9 +289,9 @@ def launch_gz(context, *args, **kwargs):
         name="robot_state_publisher",
         namespace=robot_name,
         parameters=[
-            {"frame_prefix": robot_name + '/'},
+            *([{"frame_prefix": robot_name + '/'}] if enable_tf_prefix else []),
             {"robot_description": robot_description_config.toxml()},
-            {"use_sim_time": True if enable_gz == 'True' else False},
+            {"use_sim_time": is_sim},
         ],
         output="screen",
     )
@@ -318,7 +349,9 @@ def launch_gz(context, *args, **kwargs):
         ]),
         launch_arguments={
             'robot_name': robot_name,
-            'enable_gz': enable_gz,
+            'enable_gz': 'True' if is_sim else 'False',
+            # The Isaac model has no twin servo joints, so the arm trajectories must not carry them
+            'dual_servo_twins': 'False' if isaac else 'True',
         }.items(),
     )
 
@@ -328,15 +361,70 @@ def launch_gz(context, *args, **kwargs):
         name="sobit_pro_control",
         namespace=robot_name,
         parameters=[
-            {"use_sim_time": True if enable_gz == 'True' else False},
-            # The gz model's wheel joint axes make rotation come out opposite
-            # to REP-103 (+z should be CCW), so flip angular.z in sim only.
-            {"angular_z_sign": -1.0 if enable_gz == 'True' else 1.0},
+            {"use_sim_time": is_sim},
+            {"tf_prefix_enable": enable_tf_prefix},
+            # The gz model's wheel joint axes make rotation come out opposite to REP-103 (+z should
+            # be CCW), so flip angular.z there; Isaac follows the URDF axes like the real robot.
+            {"angular_z_sign": -1.0 if simulator == 'gz' else 1.0},
         ],
         output="screen",
     )
 
-    if enable_gz == 'False':
+    # Isaac publishes raw depth only; the compressedDepth transport comes from the ROS side
+    depth_compressed_nodes = []
+    for cam, on, raw_topic in [
+        ('head_camera',  enable_gz_head_cam_depth == 'True', 'depth/image_raw'),
+        ('hand_camera',  enable_gz_hand_cam_depth, 'depth/image_rect_raw'),
+        ('plate_camera', enable_gz_plate_cam_depth, 'depth/image_rect_raw'),
+    ]:
+        if not on:
+            continue
+        in_topic = f'/{robot_name}/{cam}/{raw_topic}'
+        depth_compressed_nodes.append(Node(
+            package='image_transport',
+            executable='republish',
+            name=f'{cam}_depth_compressed_republisher',
+            namespace=robot_name,
+            remappings=[
+                ('in',                  in_topic),
+                ('out/compressedDepth', f'{in_topic}/compressedDepth'),
+            ],
+            parameters=[{
+                # image_transport 5.x ignores positional transports
+                'in_transport': 'raw',
+                'out_transport': 'compressedDepth',
+                'use_sim_time': True,
+                f'qos_overrides.{in_topic}.subscription.reliability': 'best_effort',
+                f'qos_overrides.{in_topic}/compressedDepth.publisher.reliability': 'best_effort',
+                f'qos_overrides.{in_topic}/compressedDepth.publisher.depth': 1,
+            }],
+            output='log',
+        ))
+
+    if isaac:
+        # The robot USD's OmniGraphs publish cameras, lidar, /clock and host controller_manager;
+        # spawners start directly and wait for it to appear after play.
+        return [
+            robot_state_publisher_node,
+            joint_state_broadcaster,
+            *[RegisterEventHandler(
+                event_handler=OnProcessExit(
+                    target_action=joint_state_broadcaster,
+                    on_exit=action,
+                )
+            ) for action in [
+                head_trajectory_controller,
+                arm_trajectory_controller,
+                hand_trajectory_controller,
+                steer_joint_trajectory_controller,
+                velocity_controller,
+                move_base_node,
+                library_server_launch,
+            ]],
+            *depth_compressed_nodes,
+        ]
+
+    if simulator == 'none':
         return [
             ros2_control_node,
             joint_state_broadcaster,

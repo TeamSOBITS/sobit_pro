@@ -9,6 +9,13 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <!-- Launch-time only: nodes, includes and worlds started by robot.launch.py / <sim>_minimal.launch.py. -->
+  <exec_depend>sobit_pro_control</exec_depend>
+  <exec_depend>sobit_pro_library</exec_depend>
+  <exec_depend>image_transport</exec_depend>
+  <exec_depend>compressed_depth_image_transport</exec_depend>
+  <exec_depend>sobits_gazebo_worlds</exec_depend>
+
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 
