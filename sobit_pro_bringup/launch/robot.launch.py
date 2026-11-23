@@ -404,6 +404,13 @@ def launch_gz(context, *args, **kwargs):
             output='log',
         ))
 
+    # Only the controllers of enabled modules (the hand is on the arm)
+    module_controllers = [c for c, on in ((head_trajectory_controller, enable_head == 'True'),
+                                          (arm_trajectory_controller, enable_arm == 'True'),
+                                          (hand_trajectory_controller, enable_arm == 'True' and enable_hand == 'True'),
+                                          (steer_joint_trajectory_controller, enable_mobile_base == 'True'),
+                                          (velocity_controller, enable_mobile_base == 'True')) if on]
+
     if isaac:
         # The robot USD's OmniGraphs publish cameras, lidar, /clock and host controller_manager;
         # spawners start directly and wait for it to appear after play.
@@ -416,11 +423,7 @@ def launch_gz(context, *args, **kwargs):
                     on_exit=action,
                 )
             ) for action in [
-                head_trajectory_controller,
-                arm_trajectory_controller,
-                hand_trajectory_controller,
-                steer_joint_trajectory_controller,
-                velocity_controller,
+                *module_controllers,
                 move_base_node,
                 library_server_launch,
             ]],
@@ -431,12 +434,7 @@ def launch_gz(context, *args, **kwargs):
         return [
             ros2_control_node,
             joint_state_broadcaster,
-            # joint_trajectory_controller,
-            head_trajectory_controller,
-            arm_trajectory_controller,
-            hand_trajectory_controller,
-            steer_joint_trajectory_controller,
-            velocity_controller,
+            *module_controllers,
             robot_state_publisher_node,
             RegisterEventHandler(
                 event_handler=OnProcessExit(
@@ -464,42 +462,12 @@ def launch_gz(context, *args, **kwargs):
                     on_exit=joint_state_broadcaster,
                 )
             ),
-            # RegisterEventHandler(
-            #     event_handler=OnProcessExit(
-            #         target_action=joint_state_broadcaster,
-            #         on_exit=joint_trajectory_controller,
-            #     )
-            # ),
-            RegisterEventHandler(
+            *[RegisterEventHandler(
                 event_handler=OnProcessExit(
                     target_action=joint_state_broadcaster,
-                    on_exit=head_trajectory_controller,
+                    on_exit=controller,
                 )
-            ),
-            RegisterEventHandler(
-                event_handler=OnProcessExit(
-                    target_action=joint_state_broadcaster,
-                    on_exit=arm_trajectory_controller,
-                )
-            ),
-            RegisterEventHandler(
-                event_handler=OnProcessExit(
-                    target_action=joint_state_broadcaster,
-                    on_exit=hand_trajectory_controller,
-                )
-            ),
-            RegisterEventHandler(
-                event_handler=OnProcessExit(
-                    target_action=joint_state_broadcaster,
-                    on_exit=steer_joint_trajectory_controller,
-                )
-            ),
-            RegisterEventHandler(
-                event_handler=OnProcessExit(
-                    target_action=joint_state_broadcaster,
-                    on_exit=velocity_controller,
-                )
-            ),
+            ) for controller in module_controllers],
             RegisterEventHandler(
                 event_handler=OnProcessExit(
                     target_action=joint_state_broadcaster,
