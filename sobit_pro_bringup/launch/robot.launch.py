@@ -77,23 +77,26 @@ def launch_gz(context, *args, **kwargs):
     robot_coords_z = LaunchConfiguration('robot_coords_z').perform(context)
     robot_coords_Y = LaunchConfiguration('robot_coords_Y').perform(context)
 
-    enable_gz = LaunchConfiguration('enable_gz').perform(context)
+    def flag(name):
+        """'True' / 'False' for a boolean launch argument given as true/True/1/yes or anything else."""
+        return 'True' if LaunchConfiguration(name).perform(context).lower() in ('true', '1', 'yes') else 'False'
+
+    enable_gz = flag('enable_gz')
     simulator = LaunchConfiguration('simulator').perform(context).strip().lower()
-    enable_tf_prefix = LaunchConfiguration('enable_tf_prefix').perform(context).lower() in ('true', '1', 'yes')
+    enable_tf_prefix = flag('enable_tf_prefix') == 'True'
 
-    enable_mobile_base = LaunchConfiguration('enable_mobile_base').perform(context)
-    enable_arm = LaunchConfiguration('enable_arm').perform(context)
-    enable_hand = LaunchConfiguration('enable_hand').perform(context)
-    enable_head = LaunchConfiguration('enable_head').perform(context)
+    enable_mobile_base = flag('enable_mobile_base')
+    enable_arm = flag('enable_arm')
+    enable_hand = flag('enable_hand')
+    enable_head = flag('enable_head')
 
-    enable_lidar = LaunchConfiguration('enable_lidar').perform(context)
-    enable_head_cam_color = LaunchConfiguration('enable_head_cam_color').perform(context)
-    enable_head_cam_depth = LaunchConfiguration('enable_head_cam_depth').perform(context)
+    enable_lidar = flag('enable_lidar')
+    enable_head_cam_color = flag('enable_head_cam_color')
+    enable_head_cam_depth = flag('enable_head_cam_depth')
+    enable_hand_cam_depth = flag('enable_hand_cam_depth')
+    enable_plate_cam_depth = flag('enable_plate_cam_depth')
 
-    enable_hand_cam_depth = LaunchConfiguration('enable_hand_cam_depth').perform(context).lower() in ('true', '1', 'yes')
-    enable_plate_cam_depth = LaunchConfiguration('enable_plate_cam_depth').perform(context).lower() in ('true', '1', 'yes')
-
-    use_serial_urg = LaunchConfiguration('use_serial_urg').perform(context)
+    use_serial_urg = flag('use_serial_urg')
 
     if not simulator:
         simulator = 'gz' if enable_gz == 'True' else 'none'
@@ -373,11 +376,11 @@ def launch_gz(context, *args, **kwargs):
     # Isaac publishes raw depth only; the compressedDepth transport comes from the ROS side
     depth_compressed_nodes = []
     for cam, on, raw_topic in [
-        ('head_camera',  enable_head_cam_depth == 'True', 'depth/image_raw'),
+        ('head_camera',  enable_head_cam_depth, 'depth/image_raw'),
         ('hand_camera',  enable_hand_cam_depth, 'depth/image_rect_raw'),
         ('plate_camera', enable_plate_cam_depth, 'depth/image_rect_raw'),
     ]:
-        if not on:
+        if on != 'True':
             continue
         in_topic = f'/{robot_name}/{cam}/{raw_topic}'
         depth_compressed_nodes.append(Node(
