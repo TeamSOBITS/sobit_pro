@@ -130,14 +130,19 @@ def launch_gz(context, *args, **kwargs):
         }
     robot_description_config = xacro.process_file(robot_description, mappings=xacro_mappings)
 
-    # Gazebo spawns every module; robot_description (TF, ros2_control) keeps only the enabled ones, so a
-    # disabled module stays in the world but has no controller or joint states (sensors: own flags)
+    # Simulators keep every module: robot_description gets the disabled ones frozen at their home pose (full
+    # TF, so their sensors keep their frames) and only the enabled modules' ros2_control joints; Gazebo spawns
+    # the full model with the disabled joints held. Sensors follow their own flags.
+    robot_description_xml = robot_description_config.toxml()
     gz_spawn_file = None
-    if simulator == 'gz':
+    if is_sim:
         from sobits_sim_worlds import sim_launch
         full = xacro.process_file(robot_description, mappings=dict(
-            xacro_mappings, **{m: 'True' for m in ('enable_mobile_base', 'enable_arm', 'enable_hand', 'enable_head')}))
-        gz_spawn_file = sim_launch.gz_full_model(full.toxml(), robot_description_config.toxml())
+            xacro_mappings, **{m: 'True' for m in ('enable_mobile_base', 'enable_arm', 'enable_hand', 'enable_head')}
+        )).toxml()
+        if simulator == 'gz':
+            gz_spawn_file = sim_launch.gz_full_model(full, robot_description_xml)
+        robot_description_xml = sim_launch.frozen_description(full, robot_description_xml)
 
 
     if (use_serial_urg == 'False'):
@@ -157,7 +162,7 @@ def launch_gz(context, *args, **kwargs):
             executable="ros2_control_node",
             namespace=robot_name,
             parameters=[
-                {"robot_description": robot_description_config.toxml()}, controller_config],
+                {"robot_description": robot_description_xml}, controller_config],
             output="screen",
         )
         urg_node = IncludeLaunchDescription(
@@ -301,7 +306,7 @@ def launch_gz(context, *args, **kwargs):
         namespace=robot_name,
         parameters=[
             *([{"frame_prefix": robot_name + '/'}] if enable_tf_prefix else []),
-            {"robot_description": robot_description_config.toxml()},
+            {"robot_description": robot_description_xml},
             {"use_sim_time": is_sim},
         ],
         output="screen",
