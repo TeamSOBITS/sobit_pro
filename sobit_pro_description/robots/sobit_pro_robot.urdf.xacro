@@ -19,7 +19,6 @@
   <xacro:include filename="$(find sobit_pro_description)/urdf/hand/hand.urdf.xacro" />
   <xacro:include filename="$(find sobit_pro_description)/urdf/head/head.urdf.xacro" />
 
-  <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/matrix.urdf.xacro" />
   <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/mic.urdf.xacro" />
   <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/lidar.urdf.xacro" />
   <!-- <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/realsense_l515.urdf.xacro" /> -->
@@ -64,7 +63,6 @@
     <xacro:hand  prefix_hand="hand" prefix_finger="finger" parent="arm_wrist_tilt_link" />
     <xacro:lidar prefix="lidar" parent="plate_bottom_link" robot_name="$(arg robot_name)" />
 
-    <!-- <xacro:matrix prefix="matrix" parent="head_camera_base" /> -->
     <!-- <xacro:realsense_l515 prefix="hand_camera" parent="arm_wrist_tilt_link" /> -->
     <xacro:realsense_d405 prefix="hand_camera" parent="arm_wrist_tilt_link" />
     <xacro:realsense_d415 prefix="plate_top_camera" parent="plate_top_link" />
@@ -95,7 +93,6 @@
     <xacro:mic   prefix="mic"   parent="back_base_link" />
     <xacro:lidar prefix="lidar" parent="plate_bottom_link" robot_name="$(arg robot_name)" />
 
-    <xacro:matrix prefix="matrix" parent="head_camera_base" />
     <xacro:realsense_d415 prefix="plate_top_camera" parent="plate_top_link" />
   </xacro:if>
 
@@ -119,7 +116,6 @@
     <xacro:arm   prefix="arm"   parent="plate_top_link" />
     <xacro:hand  prefix_hand="hand" prefix_finger="finger" parent="arm_wrist_tilt_link" />
 
-    <xacro:matrix prefix="matrix" parent="head_camera_base" />
     <!-- <xacro:realsense_l515 prefix="hand_camera" parent="arm_wrist_tilt_link" /> -->
     <xacro:realsense_d405 prefix="hand_camera" parent="arm_wrist_tilt_link" />
     <xacro:realsense_d415 prefix="plate_top_camera" parent="plate_top_link" />
@@ -146,7 +142,6 @@
     <xacro:head  prefix="head"  parent="back_base_link" />
     <xacro:mic   prefix="mic"   parent="back_base_link" />
 
-    <xacro:matrix prefix="matrix" parent="head_camera_base" />
   </xacro:if>
 
 
