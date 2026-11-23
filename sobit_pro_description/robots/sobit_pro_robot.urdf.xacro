@@ -144,6 +144,13 @@
 
   </xacro:if>
 
+  <!-- enable_mobile_base (false), enable_arm (false), enable_head (false) -->
+  <xacro:if value="${not $(arg enable_mobile_base) and not $(arg enable_arm) and not $(arg enable_head)}">
+    <xacro:base/>
+    <xacro:plate prefix="plate" parent="base_link" />
+    <xacro:cover prefix="cover" parent="plate_top_link" />
+  </xacro:if>
+
 
   <xacro:if value="${$(arg enable_head)}">
     <!-- Xtion -->
