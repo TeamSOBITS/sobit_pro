@@ -28,7 +28,7 @@ def generate_launch_description():
         # on the host makes the container's ~/colcon_ws/src/... paths resolve there too.
         DeclareLaunchArgument('asset_root',                 default_value='',
                               description='Directory holding usd/. Empty = $SOBITS_SIM_ASSET_ROOT, '
-                                          'else the sobits_gazebo_worlds source export/ directory'),
+                                          'else the sobits_sim_worlds source export/ directory'),
         DeclareLaunchArgument('robot_usd',                  default_value='',
                               description='Robot USD. Empty = <asset_root>/usd/robots/<robot_name>/<robot_name>.usd'),
         DeclareLaunchArgument('spawn_only',                 default_value='false',
@@ -62,7 +62,7 @@ def _asset_root(context):
     root = LaunchConfiguration('asset_root').perform(context) or os.environ.get('SOBITS_SIM_ASSET_ROOT', '')
     if not root:
         # symlink-install links package.xml back to the source package
-        pkg_xml = os.path.join(get_package_share_directory('sobits_gazebo_worlds'), 'package.xml')
+        pkg_xml = os.path.join(get_package_share_directory('sobits_sim_worlds'), 'package.xml')
         root = os.path.join(os.path.dirname(os.path.realpath(pkg_xml)), 'export')
     root = os.path.abspath(os.path.expanduser(root))
     if not os.path.isdir(os.path.join(root, 'usd')):
@@ -93,7 +93,7 @@ def _graphs_off(context):
 
 def _sim_control(*args):
     return ExecuteProcess(
-        cmd=['ros2', 'run', 'sobits_gazebo_worlds', 'isaac_sim_control.py', *args],
+        cmd=['ros2', 'run', 'sobits_sim_worlds', 'isaac_sim_control.py', *args],
         output='screen',
     )
 

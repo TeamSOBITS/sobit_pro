@@ -56,7 +56,7 @@ def launch_setup(context, *args, **kwargs):
         world_file = os.path.join(get_package_share_directory('aws_small_house_world'),
                                   'worlds', 'small_house.world')
     elif world_model in ('rcjo2025', 'rcjo2025_arena'):
-        world_file = os.path.join(get_package_share_directory('sobits_gazebo_worlds'),
+        world_file = os.path.join(get_package_share_directory('sobits_sim_worlds'),
                                   'worlds', 'rcjo2025_arena.world.xacro')
     else:  # 'empty' and anything unknown
         world_file = os.path.join(get_package_share_directory('sobit_pro_description'),

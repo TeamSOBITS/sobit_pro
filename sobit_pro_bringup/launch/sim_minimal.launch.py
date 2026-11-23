@@ -23,7 +23,7 @@ ARGUMENTS = [
     ('robot_coords_z',            '0.01',      'Spawn z [m]'),
     ('robot_coords_Y',            '0.0',       'Spawn yaw [rad]'),
     ('headless',                  'false',     'gz: no GUI (headless rendering)'),
-    ('asset_root',                '',          'isaac: dir holding usd/. Empty = $SOBITS_SIM_ASSET_ROOT or sobits_gazebo_worlds export/'),
+    ('asset_root',                '',          'isaac: dir holding usd/. Empty = $SOBITS_SIM_ASSET_ROOT or sobits_sim_worlds export/'),
     ('robot_usd',                 '',          'isaac: robot USD. Empty = <asset_root>/usd/robots/<robot_name>/<robot_name>.usd'),
     ('spawn_only',                'false',     'isaac: skip load-world (world already open in the Isaac GUI)'),
     ('wait_timeout',              '120',       'isaac: seconds to wait for the simulation_interfaces services'),
