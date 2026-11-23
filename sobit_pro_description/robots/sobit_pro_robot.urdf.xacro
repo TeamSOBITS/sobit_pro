@@ -33,26 +33,26 @@
 
 
   <!-- Activate Mobile-Base (true), Arm (true), Head (true) -->
-  <xacro:arg name="enable_mb"   default="True" />
+  <xacro:arg name="enable_mobile_base"   default="True" />
   <xacro:arg name="enable_arm"  default="True" />
   <xacro:arg name="enable_hand" default="True" />
   <xacro:arg name="enable_head" default="True" />
 
   <!-- Add variables -->
   <xacro:arg name="enable_gz"                 default="False" />
-  <xacro:arg name="enable_gz_lidar"           default="True" />
-  <xacro:arg name="enable_gz_head_cam_color"  default="True" />
-  <xacro:arg name="enable_gz_head_cam_depth"  default="True" />
+  <xacro:arg name="enable_lidar"           default="True" />
+  <xacro:arg name="enable_head_cam_color"  default="True" />
+  <xacro:arg name="enable_head_cam_depth"  default="True" />
 
   <!-- Remove the twin servos (arm_shoulder_2, arm_elbow_upper_2); partners carry the doubled effort -->
   <xacro:arg name="merge_dual_servos"         default="False" />
 
   <xacro:arg name="robot_name"                default="sobit_pro" />
-  <xacro:arg name="head_camera_name"          default="xtion" />
+  <xacro:arg name="head_cam_type"          default="xtion" />
 
 
-  <!-- enable_mb (true), enable_arm (true), enable_head (true) -->
-  <xacro:if value="${$(arg enable_mb) and $(arg enable_arm) and $(arg enable_head)}">
+  <!-- enable_mobile_base (true), enable_arm (true), enable_head (true) -->
+  <xacro:if value="${$(arg enable_mobile_base) and $(arg enable_arm) and $(arg enable_head)}">
     <xacro:base/>
     <xacro:plate prefix="plate" parent="base_link" />
     <xacro:wheel prefix="wheel" parent="plate_middle_link" />
@@ -70,8 +70,8 @@
     <xacro:realsense_d415 prefix="plate_top_camera" parent="plate_top_link" />
   </xacro:if>
 
-  <!-- enable_mb (true), enable_arm (true), enable_head (false) -->
-  <xacro:if value="${$(arg enable_mb) and $(arg enable_arm) and not $(arg enable_head)}">
+  <!-- enable_mobile_base (true), enable_arm (true), enable_head (false) -->
+  <xacro:if value="${$(arg enable_mobile_base) and $(arg enable_arm) and not $(arg enable_head)}">
     <xacro:base/>
     <xacro:plate prefix="plate" parent="base_link" />
     <xacro:wheel prefix="wheel" parent="plate_middle_link" />
@@ -84,8 +84,8 @@
     <xacro:realsense_d415 prefix="plate_top_camera" parent="plate_top_link" />
   </xacro:if>
 
-  <!-- enable_mb (true), enable_arm (false), enable_head (true) -->
-  <xacro:if value="${$(arg enable_mb) and not $(arg enable_arm) and $(arg enable_head)}">
+  <!-- enable_mobile_base (true), enable_arm (false), enable_head (true) -->
+  <xacro:if value="${$(arg enable_mobile_base) and not $(arg enable_arm) and $(arg enable_head)}">
     <xacro:base/>
     <xacro:plate prefix="plate" parent="base_link" />
     <xacro:wheel prefix="wheel" parent="plate_middle_link" />
@@ -99,8 +99,8 @@
     <xacro:realsense_d415 prefix="plate_top_camera" parent="plate_top_link" />
   </xacro:if>
 
-  <!-- enable_mb (true), enable_arm (false), enable_head (false) -->
-  <xacro:if value="${$(arg enable_mb) and not $(arg enable_arm) and not $(arg enable_head)}">
+  <!-- enable_mobile_base (true), enable_arm (false), enable_head (false) -->
+  <xacro:if value="${$(arg enable_mobile_base) and not $(arg enable_arm) and not $(arg enable_head)}">
     <xacro:base/>
     <xacro:plate prefix="plate" parent="base_link" />
     <xacro:wheel prefix="wheel" parent="plate_middle_link" />
@@ -108,8 +108,8 @@
     <xacro:lidar prefix="lidar" parent="plate_bottom_link" robot_name="$(arg robot_name)" />
   </xacro:if>
 
-  <!-- enable_mb (false), enable_arm (true), enable_head (true) -->
-  <xacro:if value="${not $(arg enable_mb) and $(arg enable_arm) and $(arg enable_head)}">
+  <!-- enable_mobile_base (false), enable_arm (true), enable_head (true) -->
+  <xacro:if value="${not $(arg enable_mobile_base) and $(arg enable_arm) and $(arg enable_head)}">
     <xacro:base/>
     <xacro:plate prefix="plate" parent="base_link" />
     <xacro:cover prefix="cover" parent="plate_top_link" />
@@ -125,8 +125,8 @@
     <xacro:realsense_d415 prefix="plate_top_camera" parent="plate_top_link" />
   </xacro:if>
 
-  <!-- enable_mb (false), enable_arm (true), enable_head (false) -->
-  <xacro:if value="${not $(arg enable_mb) and $(arg enable_arm) and not $(arg enable_head)}">
+  <!-- enable_mobile_base (false), enable_arm (true), enable_head (false) -->
+  <xacro:if value="${not $(arg enable_mobile_base) and $(arg enable_arm) and not $(arg enable_head)}">
     <xacro:base/>
     <xacro:plate prefix="plate" parent="base_link" />
     <xacro:cover prefix="cover" parent="plate_top_link" />
@@ -137,8 +137,8 @@
     <xacro:realsense_d415 prefix="plate_top_camera" parent="plate_top_link" />
   </xacro:if>
 
-  <!-- enable_mb (false), enable_arm (false), enable_head (true) -->
-  <xacro:if value="${not $(arg enable_mb) and not $(arg enable_arm) and $(arg enable_head)}">
+  <!-- enable_mobile_base (false), enable_arm (false), enable_head (true) -->
+  <xacro:if value="${not $(arg enable_mobile_base) and not $(arg enable_arm) and $(arg enable_head)}">
     <xacro:base/>
     <xacro:plate prefix="plate" parent="base_link" />
     <xacro:cover prefix="cover" parent="plate_top_link" />
@@ -152,13 +152,13 @@
 
   <xacro:if value="${$(arg enable_head)}">
     <!-- Xtion -->
-    <xacro:if value="$(eval head_camera_name == 'xtion')">
+    <xacro:if value="$(eval head_cam_type == 'xtion')">
     <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/xtion.urdf.xacro" />
     <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/xtion_fixed.urdf.xacro" />
       <xacro:xtion_fixed prefix="head_camera" parent="head_tilt_link"/>
     </xacro:if>
     <!-- Azure Kinect -->
-    <xacro:if value="$(eval head_camera_name == 'azure_kinect')">
+    <xacro:if value="$(eval head_cam_type == 'azure_kinect')">
       <xacro:include filename="$(find azure_kinect_ros_driver)/urdf/azure_kinect.urdf.xacro" />
       <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/azure_camera.urdf.xacro" />
       <xacro:azure_camera prefix="head_camera" parent="head_tilt_link" />
@@ -172,9 +172,9 @@
   <xacro:if value="${$(arg enable_gz)}">
     <xacro:include filename="$(find sobit_pro_description)/urdf/gazebo.urdf.xacro" />
     <xacro:gazebo_sensors robot_name="$(arg robot_name)" 
-      enable_gz_lidar="$(arg enable_gz_lidar)" 
-      enable_gz_head_cam_color="$(arg enable_gz_head_cam_color)" 
-      enable_gz_head_cam_depth="$(arg enable_gz_head_cam_depth)" 
+      enable_lidar="$(arg enable_lidar)" 
+      enable_head_cam_color="$(arg enable_head_cam_color)" 
+      enable_head_cam_depth="$(arg enable_head_cam_depth)" 
     />
   </xacro:if>
 

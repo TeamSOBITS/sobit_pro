@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- SOBIT PRO (Gazebo) -->
 <robot name="sobit_pro_gazebo" xmlns:xacro="http://ros.org/wiki/xacro">
-  <xacro:macro name="gazebo_sensors" params="robot_name enable_gz_head_cam_color:=True enable_gz_head_cam_depth:=True enable_gz_lidar:=True">
+  <xacro:macro name="gazebo_sensors" params="robot_name enable_head_cam_color:=True enable_head_cam_depth:=True enable_lidar:=True">
 
     <!-- Sensor - Head Camera (Color) -->
-    <xacro:if value="${enable_gz_head_cam_color}">
+    <xacro:if value="${enable_head_cam_color}">
       <gazebo reference="head_camera_link">
         <sensor name="head_camera_color" type="camera">
           <pose>0.0 0.0 ${0.0175/2} ${M_PI/2} -${M_PI/2} 0.0</pose>
@@ -33,7 +33,7 @@
     </xacro:if>
 
     <!-- Sensor - Head Camera (Depth) -->
-    <xacro:if value="${enable_gz_head_cam_depth}">
+    <xacro:if value="${enable_head_cam_depth}">
       <gazebo reference="head_camera_link">
         <sensor name="head_camera_depth" type="depth">
           <pose>0.0 0.0 ${0.0175/2} ${M_PI/2} -${M_PI/2} 0.0</pose>
@@ -61,7 +61,7 @@
     </xacro:if>
 
     <!-- Sensor - LiDAR -->
-    <xacro:if value="${enable_gz_lidar}">
+    <xacro:if value="${enable_lidar}">
       <gazebo reference="lidar_laser">
         <sensor name="lidar" type="gpu_lidar">
           <pose>0 0 0 0 0 0</pose>

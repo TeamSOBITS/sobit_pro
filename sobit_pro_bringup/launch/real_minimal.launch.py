@@ -1,47 +1,22 @@
+"""SOBIT PRO on the real robot: robot.launch.py with the hardware drivers."""
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription
-from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import PathJoinSubstitution
-from launch_ros.substitutions import FindPackageShare
-from launch_ros.actions import Node
+from launch.actions import OpaqueFunction
+
+from sobits_sim_worlds import sim_launch as sl
+
+robot = sl.sibling(__file__, 'include/robot_arguments.py')
 
 
 def generate_launch_description():
-    robot_name = 'sobit_pro'
-    head_camera_name = "xtion" # 'xtion' or 'azure_kinect' or 'femtobolt
-    only_mobile_base_hardware = False # You use only mobile base to URG serial
-
-    rviz_config = PathJoinSubstitution([
-            FindPackageShare('sobit_pro_bringup'),
-            'rviz',
-            'real.rviz'
-    ])
-    rviz_node = Node(
-        package='rviz2',
-        executable='rviz2',
-        name='rviz2',
-        arguments=['-d', rviz_config],
-        output='screen',
-    )
-
     return LaunchDescription([
-        IncludeLaunchDescription(
-            PythonLaunchDescriptionSource([
-                PathJoinSubstitution([
-                    FindPackageShare('sobit_pro_bringup'),
-                    'launch',
-                    'robot.launch.py'
-                ])
-            ]),
-            launch_arguments={
-                'robot_name': robot_name,
-                'head_camera_name': head_camera_name,
-                'enable_mb' : 'True',
-                'enable_arm' : 'True',
-                'enable_head' : 'True',
-                'enable_gz' : 'False',
-                'use_serial_urg': 'True' if (only_mobile_base_hardware) else 'False',
-            }.items()
-        ),
-        rviz_node,
+        *sl.common_arguments('real', robot.ROBOT_NAME, robot.ENABLE_TF_PREFIX),
+        *robot.module_arguments('real'),
+        OpaqueFunction(function=launch_setup),
     ])
+
+
+def launch_setup(context, *args, **kwargs):
+    return [
+        sl.robot_launch(context, robot.PACKAGE, 'none', robot.module_names('real')),
+        *sl.viewer(context, robot.ROBOT_NAME, use_sim_time=False, rviz_config=robot.rviz_config('real')),
+    ]

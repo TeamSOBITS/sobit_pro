@@ -15,7 +15,7 @@ import xacro
 
 def generate_launch_description():
     arg_robot_name = DeclareLaunchArgument('robot_name', default_value='sobit_pro')
-    arg_head_camera = DeclareLaunchArgument('head_camera_name', default_value='xtion')
+    arg_head_camera = DeclareLaunchArgument('head_cam_type', default_value='xtion')
 
     arg_robot_coords_x = DeclareLaunchArgument('robot_coords_x', default_value='0')
     arg_robot_coords_y = DeclareLaunchArgument('robot_coords_y', default_value='0')
@@ -30,17 +30,17 @@ def generate_launch_description():
         description="'' (derive from enable_gz) | none (real hardware) | gz | isaac (started externally)")
     arg_enable_tf_prefix = DeclareLaunchArgument('enable_tf_prefix', default_value='True')
 
-    arg_enable_mb = DeclareLaunchArgument('enable_mb', default_value='True')
+    arg_enable_mobile_base = DeclareLaunchArgument('enable_mobile_base', default_value='True')
     arg_enable_arm = DeclareLaunchArgument('enable_arm', default_value='True')
     arg_enable_hand = DeclareLaunchArgument('enable_hand', default_value='True')
     arg_enable_head = DeclareLaunchArgument('enable_head', default_value='True')
 
-    arg_enable_gz_lidar = DeclareLaunchArgument('enable_gz_lidar', default_value='True')
-    arg_enable_gz_head_cam_color = DeclareLaunchArgument('enable_gz_head_cam_color', default_value='True')
-    arg_enable_gz_head_cam_depth = DeclareLaunchArgument('enable_gz_head_cam_depth', default_value='True')
+    arg_enable_lidar = DeclareLaunchArgument('enable_lidar', default_value='True')
+    arg_enable_head_cam_color = DeclareLaunchArgument('enable_head_cam_color', default_value='True')
+    arg_enable_head_cam_depth = DeclareLaunchArgument('enable_head_cam_depth', default_value='True')
 
-    arg_enable_gz_hand_cam_depth = DeclareLaunchArgument('enable_gz_hand_cam_depth', default_value='True')
-    arg_enable_gz_plate_cam_depth = DeclareLaunchArgument('enable_gz_plate_cam_depth', default_value='True')
+    arg_enable_hand_cam_depth = DeclareLaunchArgument('enable_hand_cam_depth', default_value='True')
+    arg_enable_plate_cam_depth = DeclareLaunchArgument('enable_plate_cam_depth', default_value='True')
 
     arg_use_serial_urg = DeclareLaunchArgument('use_serial_urg', default_value='False')
 
@@ -54,15 +54,15 @@ def generate_launch_description():
         arg_enable_gz,
         arg_simulator,
         arg_enable_tf_prefix,
-        arg_enable_mb,
+        arg_enable_mobile_base,
         arg_enable_arm,
         arg_enable_hand,
         arg_enable_head,
-        arg_enable_gz_lidar,
-        arg_enable_gz_head_cam_color,
-        arg_enable_gz_head_cam_depth,
-        arg_enable_gz_hand_cam_depth,
-        arg_enable_gz_plate_cam_depth,
+        arg_enable_lidar,
+        arg_enable_head_cam_color,
+        arg_enable_head_cam_depth,
+        arg_enable_hand_cam_depth,
+        arg_enable_plate_cam_depth,
         arg_use_serial_urg,
         OpaqueFunction(function = launch_gz),
     ])
@@ -70,7 +70,7 @@ def generate_launch_description():
 
 def launch_gz(context, *args, **kwargs):
     robot_name = LaunchConfiguration('robot_name').perform(context)
-    head_camera_name = LaunchConfiguration('head_camera_name').perform(context)
+    head_cam_type = LaunchConfiguration('head_cam_type').perform(context)
 
     robot_coords_x = LaunchConfiguration('robot_coords_x').perform(context)
     robot_coords_y = LaunchConfiguration('robot_coords_y').perform(context)
@@ -81,17 +81,17 @@ def launch_gz(context, *args, **kwargs):
     simulator = LaunchConfiguration('simulator').perform(context).strip().lower()
     enable_tf_prefix = LaunchConfiguration('enable_tf_prefix').perform(context).lower() in ('true', '1', 'yes')
 
-    enable_mb = LaunchConfiguration('enable_mb').perform(context)
+    enable_mobile_base = LaunchConfiguration('enable_mobile_base').perform(context)
     enable_arm = LaunchConfiguration('enable_arm').perform(context)
     enable_hand = LaunchConfiguration('enable_hand').perform(context)
     enable_head = LaunchConfiguration('enable_head').perform(context)
 
-    enable_gz_lidar = LaunchConfiguration('enable_gz_lidar').perform(context)
-    enable_gz_head_cam_color = LaunchConfiguration('enable_gz_head_cam_color').perform(context)
-    enable_gz_head_cam_depth = LaunchConfiguration('enable_gz_head_cam_depth').perform(context)
+    enable_lidar = LaunchConfiguration('enable_lidar').perform(context)
+    enable_head_cam_color = LaunchConfiguration('enable_head_cam_color').perform(context)
+    enable_head_cam_depth = LaunchConfiguration('enable_head_cam_depth').perform(context)
 
-    enable_gz_hand_cam_depth = LaunchConfiguration('enable_gz_hand_cam_depth').perform(context).lower() in ('true', '1', 'yes')
-    enable_gz_plate_cam_depth = LaunchConfiguration('enable_gz_plate_cam_depth').perform(context).lower() in ('true', '1', 'yes')
+    enable_hand_cam_depth = LaunchConfiguration('enable_hand_cam_depth').perform(context).lower() in ('true', '1', 'yes')
+    enable_plate_cam_depth = LaunchConfiguration('enable_plate_cam_depth').perform(context).lower() in ('true', '1', 'yes')
 
     use_serial_urg = LaunchConfiguration('use_serial_urg').perform(context)
 
@@ -114,7 +114,7 @@ def launch_gz(context, *args, **kwargs):
     robot_description_config = xacro.process_file(
         robot_description,
         mappings={
-            'enable_mb'   : enable_mb,
+            'enable_mobile_base'   : enable_mobile_base,
             'enable_arm'  : enable_arm,
             'enable_hand' : enable_hand,
             'enable_head' : enable_head,
@@ -122,10 +122,10 @@ def launch_gz(context, *args, **kwargs):
             'enable_gz'   : 'True' if is_sim else 'False',
             'merge_dual_servos': 'True' if isaac else 'False',
             'robot_name'  : robot_name,
-            'head_camera_name': head_camera_name,
-            'enable_gz_lidar': enable_gz_lidar,
-            'enable_gz_head_cam_color': enable_gz_head_cam_color,
-            'enable_gz_head_cam_depth': enable_gz_head_cam_depth,
+            'head_cam_type': head_cam_type,
+            'enable_lidar': enable_lidar,
+            'enable_head_cam_color': enable_head_cam_color,
+            'enable_head_cam_depth': enable_head_cam_depth,
         })
 
 
@@ -164,7 +164,7 @@ def launch_gz(context, *args, **kwargs):
             }.items()
         )
 
-        if (head_camera_name == "xtion"):
+        if (head_cam_type == "xtion"):
             camera_node = IncludeLaunchDescription(
                 PythonLaunchDescriptionSource([
                     PathJoinSubstitution([os.path.join(
@@ -178,7 +178,7 @@ def launch_gz(context, *args, **kwargs):
                     'namespace': 'head_camera',
                 }.items()
             )
-        elif (head_camera_name == "azure_kinect"):
+        elif (head_cam_type == "azure_kinect"):
             camera_node = IncludeLaunchDescription(
                 PythonLaunchDescriptionSource([
                     PathJoinSubstitution([os.path.join(
@@ -191,7 +191,7 @@ def launch_gz(context, *args, **kwargs):
                     'namespace': robot_name,
                 }.items()
             )
-        elif (head_camera_name == "femtobolt"): # TODO
+        elif (head_cam_type == "femtobolt"): # TODO
             camera_node = IncludeLaunchDescription(
                 PythonLaunchDescriptionSource([
                     PathJoinSubstitution([os.path.join(
@@ -373,9 +373,9 @@ def launch_gz(context, *args, **kwargs):
     # Isaac publishes raw depth only; the compressedDepth transport comes from the ROS side
     depth_compressed_nodes = []
     for cam, on, raw_topic in [
-        ('head_camera',  enable_gz_head_cam_depth == 'True', 'depth/image_raw'),
-        ('hand_camera',  enable_gz_hand_cam_depth, 'depth/image_rect_raw'),
-        ('plate_camera', enable_gz_plate_cam_depth, 'depth/image_rect_raw'),
+        ('head_camera',  enable_head_cam_depth == 'True', 'depth/image_raw'),
+        ('hand_camera',  enable_hand_cam_depth, 'depth/image_rect_raw'),
+        ('plate_camera', enable_plate_cam_depth, 'depth/image_rect_raw'),
     ]:
         if not on:
             continue
