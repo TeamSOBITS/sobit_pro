@@ -120,18 +120,18 @@ Please prepare the following environment before proceeding with the installation
 <!-- LAUNCH AND USAGE -->
 ## Launch and Usage
 
-To launch the real robot, execute [real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py).
+To launch the real robot, execute [real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py). `enable_viz:=rviz` also opens RViz.
 
 ```sh
-ros2 launch sobit_pro_bringup real_minimal.launch.py
+ros2 launch sobit_pro_bringup real_minimal.launch.py head_cam_type:=xtion enable_viz:=rviz
 ```
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ### How to Launch the Simulator
-Run [gz_minimal.launch.py](sobit_pro_bringup/launch/gz_minimal.launch.py) in the Gazebo Harmonic environment.
+[sim_minimal.launch.py](sobit_pro_bringup/launch/sim_minimal.launch.py) starts Gazebo Harmonic (`simulator:=gz`, default) or Isaac Sim (`simulator:=isaac`). The arguments every SOBITS robot shares (`world_model`, `world_closed`, spawn pose, `headless`, `enable_viz`, ...) come from `sobits_sim_worlds.sim_launch` and are the same as on SOBIT HOME and SOBIT LIGHT (`--show-args` lists them all).
 ```sh
-ros2 launch sobit_pro_bringup gz_minimal.launch.py
+ros2 launch sobit_pro_bringup sim_minimal.launch.py world_model:=rcw2026_arena enable_viz:=rviz
 ```
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -140,25 +140,14 @@ ros2 launch sobit_pro_bringup gz_minimal.launch.py
 
 ### If Only Using the Mobile Base
 
-SOBIT PRO can be operated using only the mobile base.
+SOBIT PRO can be operated using only the mobile base: switch the other modules off with launch arguments.
 
-1. Modify the settings in either [real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py) or [gz_minimal.launch.py](sobit_pro_bringup/launch/gz_minimal.launch.py) as follows.
-
-    ```xml
-    <!-- Activate Mobile-Base (True), Arm (True), Head (True) -->
-    <arg name="enable_mb"           default="True"/>
-    <arg name="enable_arm"          default="False"/>
-    <arg name="enable_head"         default="False"/>
-
-    <!-- URG: lan-cable (True), usb-cable (False) -->
-    <arg name="urg_lan"             default="False"/>
-    ```
-
-2. Run [real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py) for the real robot, or [gz_minimal.launch.py](sobit_pro_bringup/launch/gz_minimal.launch.py) for the simulator.
-
-    ```sh
-    ros2 launch sobit_pro_bringup real_minimal.launch.py
-    ```
+```sh
+# real robot (use_serial_urg: see the note below)
+ros2 launch sobit_pro_bringup real_minimal.launch.py enable_arm:=false enable_hand:=false enable_head:=false
+# simulator
+ros2 launch sobit_pro_bringup sim_minimal.launch.py enable_arm:=false enable_hand:=false enable_head:=false
+```
 
 > [!NOTE]
 > Set `use_serial_urg` to `True` when using LAN communication, and `False` when using USB communication.

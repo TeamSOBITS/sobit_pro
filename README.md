@@ -125,16 +125,16 @@ SOBITSが開発した4輪独立ステアリング駆動式のモバイルマニ�
 <!-- 実行・操作方法 -->
 ## 実行・操作方法
 
-実機のロボットを起動する場合は[minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py)を実行する。
+実機のロボットを起動する場合は[real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py)を実行する．`enable_viz:=rviz`でRVizも起動する．
 ```sh
-ros2 launch sobit_pro_bringup real_minimal.launch.py
+ros2 launch sobit_pro_bringup real_minimal.launch.py head_cam_type:=xtion enable_viz:=rviz
 ```
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
 ### シミュレータの実行方法
-Gazebo Harmonic環境で[gz_minimal.launch.py](sobit_pro_bringup/launch/gz_minimal.launch.py)を実行する．
+[sim_minimal.launch.py](sobit_pro_bringup/launch/sim_minimal.launch.py)でGazebo Harmonic（`simulator:=gz`，デフォルト）またはIsaac Sim（`simulator:=isaac`）を起動する．全SOBITSロボット共通の引数（`world_model`，`world_closed`，出現位置，`headless`，`enable_viz`など）は`sobits_sim_worlds.sim_launch`で定義され，SOBIT HOMEやSOBIT LIGHTと同じである（`--show-args`で一覧を確認できる）．
 ```sh
-ros2 launch sobit_pro_bringup gz_minimal.launch.py
+ros2 launch sobit_pro_bringup sim_minimal.launch.py world_model:=rcw2026_arena enable_viz:=rviz
 ```
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
@@ -142,23 +142,14 @@ ros2 launch sobit_pro_bringup gz_minimal.launch.py
 
 ### 移動機構のみを使用する場合
 
-SOBIT PROの移動機構単体で動かすことができる．
+SOBIT PROの移動機構単体で動かすことができる．他のモジュールを起動引数で無効にする．
 
-1. [real_minimal.launch](sobit_pro_bringup/launch/real_minimal.launch.py)または[gz_minimal.launch](sobit_pro_bringup/launch/gz_minimal.launch.py)の設定を次にように書き換える．
-    ```xml
-    <!-- Activate Mobile-Base (True), Arm (True), Head (True) -->
-    <arg name="enable_mb"           default="True"/>
-    <arg name="enable_arm"          default="False"/>
-    <arg name="enable_head"         default="False"/>
-
-    <!-- URG: lan-cable (True), usb-cable (False) -->
-    <arg name="urg_lan"             default="False"/>
-    ```
-    
-2. 実機の場合は[real_minimal.launch](sobit_pro_bringup/launch/real_minimal.launch.py)シミュレーターの場合は[gz_minimal.launch](sobit_pro_bringup/launch/gz_minimal.launch.py)を実行する．
-    ```sh
-    ros2 launch sobit_pro_bringup real_minimal.launch.py
-    ```
+```sh
+# 実機（use_serial_urgは下の注記を参照）
+ros2 launch sobit_pro_bringup real_minimal.launch.py enable_arm:=false enable_hand:=false enable_head:=false
+# シミュレータ
+ros2 launch sobit_pro_bringup sim_minimal.launch.py enable_arm:=false enable_hand:=false enable_head:=false
+```
 
 > [!NOTE]
 > `use_serial_urg`はLAN式通信の場合は`True`に，USB式通信の場合は`False`に設定してください．
