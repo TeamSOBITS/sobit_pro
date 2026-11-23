@@ -325,19 +325,18 @@ def launch_gz(context, *args, **kwargs):
                         # through sobit_pro_control's normal cmd_vel pipeline.
                         "/" + robot_name + "/cmd_vel" + "@geometry_msgs/msg/Twist" + "[gz.msgs.Twist",
                         "/" + robot_name + "/joint_states" + "@sensor_msgs/msg/JointState" + "[gz.msgs.Model",
+                    ]
+                    # only the sensors that are on (their own enable flags; a disabled module keeps its sensors)
+                    + ([
                         "/" + robot_name + "/head_camera/camera_info" + "@sensor_msgs/msg/CameraInfo" + "[gz.msgs.CameraInfo",
                         "/" + robot_name + "/head_camera/color" + "@sensor_msgs/msg/Image" + "[gz.msgs.Image",
                         "/" + robot_name + "/head_camera/depth" + "@sensor_msgs/msg/Image" + "[gz.msgs.Image",
                         "/" + robot_name + "/head_camera/depth/points" + "@sensor_msgs/msg/PointCloud2" + "[gz.msgs.PointCloudPacked",
-                        # "/" + robot_name + "/hand_camera/camera_info" + "@sensor_msgs/msg/CameraInfo" + "[gz.msgs.CameraInfo",
-                        # "/" + robot_name + "/hand_camera/color" + "@sensor_msgs/msg/Image" + "[gz.msgs.Image",
-                        # "/" + robot_name + "/hand_camera/depth" + "@sensor_msgs/msg/Image" + "[gz.msgs.Image",
-                        # "/" + robot_name + "/hand_camera/depth/points" + "@sensor_msgs/msg/PointCloud2" + "[gz.msgs.PointCloudPacked",
+                    ] if 'True' in (enable_head_cam_color, enable_head_cam_depth) else [])
+                    + ([
                         "/" + robot_name + "/scan" + "@sensor_msgs/msg/LaserScan" + "[gz.msgs.LaserScan",
-
                         "/" + robot_name + "/scan/points" + "@sensor_msgs/msg/PointCloud2" + "[gz.msgs.PointCloudPacked",
-                        # "/" + robot_name + "/imu" + "@sensor_msgs/msg/Imu" + "[gz.msgs.IMU",
-                    ],
+                    ] if enable_lidar == 'True' else []),
             output='screen'
         )
 
@@ -448,8 +447,8 @@ def launch_gz(context, *args, **kwargs):
                     on_exit=library_server_launch,
                 )
             ),
-            urg_node,
-            camera_node,
+            *([urg_node] if enable_lidar == 'True' else []),
+            *([camera_node] if camera_node and 'True' in (enable_head_cam_color, enable_head_cam_depth) else []),
         ]
 
     else:
