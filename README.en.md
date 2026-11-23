@@ -120,7 +120,7 @@ Please prepare the following environment before proceeding with the installation
 <!-- LAUNCH AND USAGE -->
 ## Launch and Usage
 
-To launch the real robot, execute [real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py). `enable_viz:=rviz` also opens RViz.
+To launch the real robot, execute [real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py). `enable_viz:=rviz` (or `rerun`, `foxglove`) also opens a [sobits_viz](https://github.com/TeamSOBITS/sobits_viz) viewer.
 
 ```sh
 ros2 launch sobit_pro_bringup real_minimal.launch.py head_cam_type:=xtion enable_viz:=rviz

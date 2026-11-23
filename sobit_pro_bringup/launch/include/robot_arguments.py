@@ -9,7 +9,6 @@ ROBOT_NAME = 'sobit_pro'
 ENABLE_TF_PREFIX = 'true'
 ROBOT_COORDS_Z = '0.01'  # spawned just above the floor
 EMPTY_WORLD = ('sobit_pro_description', 'worlds/empty_w_physics.sdf')  # its 4 ms physics step
-RVIZ_CONFIGS = {'sim': 'gazebo.rviz', 'real': 'real.rviz'}  # sobits_viz has no sobit_pro config yet
 
 
 def module_arguments(sim):

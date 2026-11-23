@@ -125,7 +125,7 @@ SOBITSが開発した4輪独立ステアリング駆動式のモバイルマニ�
 <!-- 実行・操作方法 -->
 ## 実行・操作方法
 
-実機のロボットを起動する場合は[real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py)を実行する．`enable_viz:=rviz`でRVizも起動する．
+実機のロボットを起動する場合は[real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py)を実行する．`enable_viz:=rviz`（または`rerun`，`foxglove`）で[sobits_viz](https://github.com/TeamSOBITS/sobits_viz)のビューアも起動する．
 ```sh
 ros2 launch sobit_pro_bringup real_minimal.launch.py head_cam_type:=xtion enable_viz:=rviz
 ```
