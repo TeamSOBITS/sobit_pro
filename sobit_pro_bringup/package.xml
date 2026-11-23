@@ -15,6 +15,9 @@
   <exec_depend>image_transport</exec_depend>
   <exec_depend>compressed_depth_image_transport</exec_depend>
   <exec_depend>sobits_sim_worlds</exec_depend>
+  <!-- Real head camera drivers per head_cam_type (xacro + robot.launch.py): xtion. azure_kinect and femtobolt
+       have no Jazzy driver package yet. -->
+  <exec_depend>openni2_camera</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
