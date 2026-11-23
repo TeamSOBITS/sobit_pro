@@ -14,10 +14,10 @@ SIMULATORS = ('gz', 'isaac')
 ARGUMENTS = [
     ('robot_name',                'sobit_pro', 'Robot model (and namespace when robot_id is 0)'),
     ('robot_id',                  '0',         'Non-zero appends _<id> to the namespace (multi-robot)'),
-    ('world_model',               '',          'World. gz: empty | wrs | small_house | rcjo2025_arena; isaac: '
-                                               'rcjo2025_arena, rcjo2026_arena, rcw2026_arena, empty, ... '
+    ('world_model',               '',          'World (e.g. rcjo2025_arena, rcjo2026_arena, rcw2026_arena, '
+                                               'precomp2025_arena, empty; gz also wrs, small_house). '
                                                'Empty = the launcher default'),
-    ('world_closed',              'false',     'isaac: closed variant of the arena (walls + ceiling + lights)'),
+    ('world_closed',              'false',     'Closed variant of the arena: 2.5 m walls + ceiling + per-room lights'),
     ('robot_coords_x',            '-5.5',      'Spawn x [m]'),
     ('robot_coords_y',            '1.5',       'Spawn y [m]'),
     ('robot_coords_z',            '0.01',      'Spawn z [m]'),
