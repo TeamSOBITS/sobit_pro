@@ -114,9 +114,7 @@ def launch_gz(context, *args, **kwargs):
         'robots',
         'sobit_pro_robot.urdf.xacro'
     )
-    robot_description_config = xacro.process_file(
-        robot_description,
-        mappings={
+    xacro_mappings = {
             'enable_mobile_base'   : enable_mobile_base,
             'enable_arm'  : enable_arm,
             'enable_hand' : enable_hand,
@@ -129,7 +127,17 @@ def launch_gz(context, *args, **kwargs):
             'enable_lidar': enable_lidar,
             'enable_head_cam_color': enable_head_cam_color,
             'enable_head_cam_depth': enable_head_cam_depth,
-        })
+        }
+    robot_description_config = xacro.process_file(robot_description, mappings=xacro_mappings)
+
+    # Gazebo spawns every module; robot_description (TF, ros2_control) keeps only the enabled ones, so a
+    # disabled module stays in the world but has no controller or joint states (sensors: own flags)
+    gz_spawn_file = None
+    if simulator == 'gz':
+        from sobits_sim_worlds import sim_launch
+        full = xacro.process_file(robot_description, mappings=dict(
+            xacro_mappings, **{m: 'True' for m in ('enable_mobile_base', 'enable_arm', 'enable_hand', 'enable_head')}))
+        gz_spawn_file = sim_launch.gz_full_model(full.toxml(), robot_description_config.toxml())
 
 
     if (use_serial_urg == 'False'):
@@ -305,7 +313,7 @@ def launch_gz(context, *args, **kwargs):
             executable='create',
             namespace=robot_name,
             arguments=[
-                '-topic', '/' + robot_name + '/robot_description',
+                '-file', gz_spawn_file or '',
                 '-name', robot_name,
                 '-x', robot_coords_x,
                 '-y', robot_coords_y,
