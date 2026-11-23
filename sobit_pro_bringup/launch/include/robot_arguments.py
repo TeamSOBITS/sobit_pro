@@ -3,20 +3,13 @@
 The arguments common to all robots (robot_name, world_model, spawn pose, enable_viz, ...) come from
 sobits_sim_worlds.sim_launch.common_arguments; sim is gz | isaac | real.
 """
-import os
-
-from ament_index_python.packages import get_package_share_directory
 from launch.actions import DeclareLaunchArgument
 
-PACKAGE = 'sobit_pro_bringup'
 ROBOT_NAME = 'sobit_pro'
 ENABLE_TF_PREFIX = 'true'
 ROBOT_COORDS_Z = '0.01'  # spawned just above the floor
-
-
-def rviz_config(name):
-    """enable_viz:=rviz falls back to these (sobits_viz has no sobit_pro config yet)."""
-    return os.path.join(get_package_share_directory(PACKAGE), 'rviz', f'{name}.rviz')
+EMPTY_WORLD = ('sobit_pro_description', 'worlds/empty_w_physics.sdf')  # its 4 ms physics step
+RVIZ_CONFIGS = {'sim': 'gazebo.rviz', 'real': 'real.rviz'}  # sobits_viz has no sobit_pro config yet
 
 
 def module_arguments(sim):
@@ -42,7 +35,3 @@ def module_arguments(sim):
         args.append(DeclareLaunchArgument('use_serial_urg', default_value='false',
                                           description='Real: URG lidar over serial (mobile base only)'))
     return args
-
-
-def module_names(sim):
-    return [a.name for a in module_arguments(sim)]
