@@ -14,7 +14,7 @@ ros_packages=(
     "realsense_ros" \
     "urg_node" \
     # "azure_kinect_ros_driver" \ # TODO
-    "sobits_gazebo_worlds"
+    "sobits_sim_worlds"
 )
 
 # Clone all packages
