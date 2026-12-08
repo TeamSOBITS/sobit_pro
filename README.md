@@ -28,6 +28,7 @@
     　<a href="#実行操作方法">実行・操作方法</a>
       <ul>
         <li><a href="#シミュレータの実行方法"> シミュレータの実行方法</a></li>
+        <li><a href="#mujocoでの実行方法"> MuJoCoでの実行方法</a></li>
         <li><a href="#移動機構のみを使用する場合">移動機構のみを使用する場合</a></li>
         <li><a href="#カメラのみを使用する場合">カメラのみを使用する場合</a></li>
         <li><a href="#rviz上の可視化">Rviz上の可視化</a></li>
@@ -132,10 +133,42 @@ ros2 launch sobit_pro_bringup real_minimal.launch.py head_cam_type:=xtion enable
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
 ### シミュレータの実行方法
-[sim_minimal.launch.py](sobit_pro_bringup/launch/sim_minimal.launch.py)でGazebo Harmonic（`simulator:=gz`，デフォルト）またはIsaac Sim（`simulator:=isaac`）を起動する．全SOBITSロボット共通の引数（`world_model`，`world_closed`，出現位置，`headless`，`enable_viz`など）は`sobits_sim_worlds.sim_launch`で定義され，SOBIT HOMEやSOBIT LIGHTと同じである（`--show-args`で一覧を確認できる）．
+[sim_minimal.launch.py](sobit_pro_bringup/launch/sim_minimal.launch.py)でGazebo Harmonic（`simulator:=gz`，デフォルト），Isaac Sim（`simulator:=isaac`）またはMuJoCo（`simulator:=mujoco`，[MuJoCoでの実行方法](#mujocoでの実行方法)を参照）を起動する．全SOBITSロボット共通の引数（`world_model`，`world_closed`，出現位置，`headless`，`enable_viz`など）は`sobits_sim_worlds.sim_launch`で定義され，SOBIT HOMEやSOBIT LIGHTと同じである（`--show-args`で一覧を確認できる）．
 ```sh
 ros2 launch sobit_pro_bringup sim_minimal.launch.py world_model:=rcw2026_arena enable_viz:=rviz
 ```
+
+<p align="right">(<a href="#readme-top">上に戻る</a>)</p>
+
+
+### MuJoCoでの実行方法
+
+MuJoCoは[mujoco_ros2_control](https://github.com/ros-controls/mujoco_ros2_control)（`ros-jazzy-mujoco-ros2-control`，rosdepでインストール）によりコンテナ内で動作するため，ホスト側の準備は不要である．
+1つのプロセスがMuJoCo，Simulateウィンドウ，`controller_manager`を担い，`/clock`も配信する．
+
+```sh
+ros2 launch sobit_pro_bringup sim_minimal.launch.py simulator:=mujoco world_model:=rcw2026_arena
+
+# Simulateウィンドウなし
+ros2 launch sobit_pro_bringup sim_minimal.launch.py simulator:=mujoco world_model:=rcw2026_arena headless:=true
+```
+
+起動時に，`sobits_sim_worlds`がワールドのMJCF（`<asset_root>/mjcf/<world>[_closed]/`）とロボットのMJCF（`<asset_root>/mjcf/robots/sobit_pro/sobit_pro.xml`）を出現位置で結合し，ワールドと同じディレクトリに`scene_sobit_pro.xml`を生成する．これを`robot.launch.py simulator:=mujoco mujoco_model:=<scene>`が読み込む．
+ロボットのMJCFはurdf2usd_rosがIsaac用USD（デュアルサーボ統合済み）から出力し（`scripts/usd2mjcf.py --robot sobit_pro`，MuJoCo専用の設定は`config/sobit_pro.yaml`の`mjcf:`），`sobits_sim_worlds/scripts/import_robot_assets.py --robot sobit_pro`で`export/`にコピーする．
+
+[mujoco_minimal.launch.py](sobit_pro_bringup/launch/include/mujoco_minimal.launch.py)は出現位置，モジュール・センサの引数（Isaacと同様に`enable_hand_cam_*`・`enable_plate_cam_*`を含み，`head_cam_type`はない．MJCFはXtionを持つ），`enable_viz`，`world_model`，`world_closed`，`asset_root`（Isaacと同じ），`headless`を持つ．
+
+URDFの`ros2_control`ブロックは`MujocoSystemInterface`に切り替わり（`enable_mujoco:=true`，Isaacと同じく`merge_dual_servos:=true`），各ジョイントは同名のMJCFアクチュエータを駆動する．コントローラはGazeboと同じ6つ（`controllers_merged.yaml`）．スワーブ台車は実機と同様に`sobit_pro_control`が`cmd_vel`をステアの軌道（位置アクチュエータ）とホイール速度（速度アクチュエータ）に変換する．`angular.z`はREP-103の符号のまま（Gazeboのような反転はない）．
+カメラとLiDARのプラグインはトピック，フレーム，周期を[mujoco_plugins.yaml](sobit_pro_bringup/config/mujoco_plugins.yaml)から読み込む（トピックは`sobit_pro.robot.yaml`に従う）．無効にしたカメラは要求時のみ描画され（`policy: polled`），`enable_lidar:=false`でLiDARプラグインは読み込まれない．
+
+**既知の違い**：
+
+- MJCFのステアサーボのトルクはURDFのシミュレーション用100倍ではなくXM430-W350のストールトルク（4.1 N m）である．100倍のままではステアの急な指令で台車が転倒した．このトルク制限下ではステアサーボ（USDのゲイン2865 / 286.5）が90°の向き替えで関節限界付近まで行き過ぎ，約2 sで収束するため，進行方向の変更（例：xからy）ではホイールが回り始めるまでGazeboと同様に約2.4 sかかる．向きが揃った後は指令どおりの速度で走行する．
+- `mujoco/ground_truth`（`nav_msgs/Odometry`，フレーム`odom`）：物理エンジンから直接得た自由ボディ（`base_footprint`ではなく`plate_bottom_link`）の位置と速度（ホイールオドメトリ`odom`とは別）．
+- `<cam>/depth/image_raw`（頭部）と`<cam>/depth/image_rect_raw`（ハンド，プレート）は`32FC1`（メートル）で，フレームはカラーの光学フレームである（1つのMuJoCoカメラがカラーとデプスを描画するため）．`<cam>/depth/camera_info`はカラーのものを中継し，`depth/points`は頭部とハンドのカメラについて`depth_image_proc`で生成する．プレート上のカメラはURDFに光学フレームがない（画像のフレームはIsaacと同じく`plate_top_camera_link`）ため，点群は生成しない．
+- CameraPluginは全カメラ共通の1つのレート（10 Hz）である．3台とも有効だと描画が律速となりそれぞれ約5 Hz，頭部カメラのみなら約9 Hzとなる．
+- LiDARは実機のHokuyo UST-20LXの値を実機ドライバの設定範囲（±90°）で再現した`mujoco.plugin.lidar`センサで，Gazeboと同じ（721本，0.25°刻み，±1.5708 rad，0.06〜20 m，10 Hz．実機は40 Hz），トピック`scan`，`scan/points`なし．検出なしは`-1`となる．
+- 指のmimicジョイントはMJCFの等式拘束で`hand_joint`に従う．状態のみ登録しているため，起動時の`Unable to find the actuator 'hand_*'`の警告は想定どおりである．
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 

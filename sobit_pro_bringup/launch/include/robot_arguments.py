@@ -1,7 +1,7 @@
 """SOBIT PRO's own launch arguments (modules, sensors, options), shared by every *_minimal launcher.
 
 The arguments common to all robots (robot_name, world_model, spawn pose, enable_viz, ...) come from
-sobits_sim_worlds.sim_launch.common_arguments; sim is gz | isaac | real.
+sobits_sim_worlds.sim_launch.common_arguments; sim is gz | isaac | mujoco | real.
 """
 from launch.actions import DeclareLaunchArgument
 
@@ -26,10 +26,14 @@ def module_arguments(sim):
     if sim in ('gz', 'real'):  # Isaac uses the camera of the robot USD
         args.append(DeclareLaunchArgument('head_cam_type', default_value='xtion',
                                           description='Head camera model: xtion | azure_kinect | femtobolt'))
-    if sim == 'isaac':
+    if sim in ('isaac', 'mujoco'):  # the robot USD / MJCF has the hand and top-plate cameras too
         args += [DeclareLaunchArgument(f'enable_{cam}_cam_{stream}', default_value='true',
                                        description=f'Sensor: {cam} camera {stream} stream')
                  for cam in ('hand', 'plate') for stream in ('color', 'depth')]
+    if sim == 'mujoco':
+        args.append(DeclareLaunchArgument(
+            'mujoco_plugins_config', default_value='',
+            description="mujoco_ros2_control plugins YAML ('' = sobit_pro_bringup/config/mujoco_plugins.yaml)"))
     if sim == 'real':
         args.append(DeclareLaunchArgument('use_serial_urg', default_value='false',
                                           description='Real: URG lidar over serial (mobile base only)'))

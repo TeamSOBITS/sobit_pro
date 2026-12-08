@@ -15,6 +15,12 @@
   <exec_depend>image_transport</exec_depend>
   <exec_depend>compressed_depth_image_transport</exec_depend>
   <exec_depend>sobits_sim_worlds</exec_depend>
+  <!-- simulator:=mujoco: MuJoCo + controller_manager in one process, its camera/lidar plugins, depth points -->
+  <exec_depend>mujoco_ros2_control</exec_depend>
+  <exec_depend>mujoco_ros2_control_plugins</exec_depend>
+  <exec_depend>mujoco_3d_lidar</exec_depend>
+  <exec_depend>depth_image_proc</exec_depend>
+  <exec_depend>topic_tools</exec_depend>
   <!-- Real head camera drivers per head_cam_type (xacro + robot.launch.py): xtion. azure_kinect and femtobolt
        have no Jazzy driver package yet. -->
   <exec_depend>openni2_camera</exec_depend>

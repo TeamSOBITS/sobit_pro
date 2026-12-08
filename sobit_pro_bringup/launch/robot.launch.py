@@ -4,13 +4,34 @@ from ament_index_python.packages import get_package_share_directory
 from launch_ros.actions import Node
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, RegisterEventHandler, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, RegisterEventHandler, IncludeLaunchDescription, Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
-from launch.event_handlers import OnProcessExit
+from launch.event_handlers import OnProcessExit, OnProcessStart
 
 import xacro
+import yaml
+
+
+def _mujoco_plugin_params(path, robot_name, cameras_on, enable_lidar, frame_prefix):
+    """mujoco_plugins.yaml with the enable_* flags applied: the CameraPlugin renders every MJCF
+    camera, so disabled ones are only polled; the lidar plugin is dropped without the lidar."""
+    with open(path) as f:
+        params = yaml.safe_load(f)['/**']['ros__parameters']
+    plugins = params['mujoco_plugins']
+    for cam, on in cameras_on.items():
+        plugins['cameras'][cam]['policy'] = 'streaming' if on else 'polled'
+    if not enable_lidar:
+        del plugins['lidars']
+    for label in plugins.values():
+        for sensor in label.values():
+            if isinstance(sensor, dict):
+                sensor['frame_name'] = frame_prefix + sensor['frame_name']
+                # Relative topics would land under /<robot_name>/<label>/
+                for key in [k for k in sensor if k.endswith('topic')]:
+                    sensor[key] = f'/{robot_name}/{sensor[key]}'
+    return params
 
 
 def generate_launch_description():
@@ -27,7 +48,16 @@ def generate_launch_description():
         description='Gazebo (True) or real hardware (False). Superseded by simulator when that is set.')
     arg_simulator = DeclareLaunchArgument(
         'simulator', default_value='',
-        description="'' (derive from enable_gz) | none (real hardware) | gz | isaac (started externally)")
+        description="'' (derive from enable_gz) | none (real hardware) | gz | isaac (started externally) | mujoco")
+    arg_mujoco_model = DeclareLaunchArgument(
+        'mujoco_model', default_value='',
+        description='simulator:=mujoco only: absolute path of the MJCF scene (world + robot)')
+    arg_mujoco_headless = DeclareLaunchArgument(
+        'mujoco_headless', default_value='false',
+        description='simulator:=mujoco only: run without the Simulate window')
+    arg_mujoco_plugins_config = DeclareLaunchArgument(
+        'mujoco_plugins_config', default_value='',
+        description="simulator:=mujoco only: plugins YAML ('' = this package's config/mujoco_plugins.yaml)")
     arg_enable_tf_prefix = DeclareLaunchArgument('enable_tf_prefix', default_value='True')
 
     arg_enable_mobile_base = DeclareLaunchArgument('enable_mobile_base', default_value='True')
@@ -39,7 +69,10 @@ def generate_launch_description():
     arg_enable_head_cam_color = DeclareLaunchArgument('enable_head_cam_color', default_value='True')
     arg_enable_head_cam_depth = DeclareLaunchArgument('enable_head_cam_depth', default_value='True')
 
+    # Hand / top-plate cameras exist in the Isaac USD and the MuJoCo MJCF only
+    arg_enable_hand_cam_color = DeclareLaunchArgument('enable_hand_cam_color', default_value='True')
     arg_enable_hand_cam_depth = DeclareLaunchArgument('enable_hand_cam_depth', default_value='True')
+    arg_enable_plate_cam_color = DeclareLaunchArgument('enable_plate_cam_color', default_value='True')
     arg_enable_plate_cam_depth = DeclareLaunchArgument('enable_plate_cam_depth', default_value='True')
 
     arg_use_serial_urg = DeclareLaunchArgument('use_serial_urg', default_value='False')
@@ -53,6 +86,9 @@ def generate_launch_description():
         arg_robot_coords_Y,
         arg_enable_gz,
         arg_simulator,
+        arg_mujoco_model,
+        arg_mujoco_headless,
+        arg_mujoco_plugins_config,
         arg_enable_tf_prefix,
         arg_enable_mobile_base,
         arg_enable_arm,
@@ -61,7 +97,9 @@ def generate_launch_description():
         arg_enable_lidar,
         arg_enable_head_cam_color,
         arg_enable_head_cam_depth,
+        arg_enable_hand_cam_color,
         arg_enable_hand_cam_depth,
+        arg_enable_plate_cam_color,
         arg_enable_plate_cam_depth,
         arg_use_serial_urg,
         OpaqueFunction(function = launch_gz),
@@ -93,19 +131,30 @@ def launch_gz(context, *args, **kwargs):
     enable_lidar = flag('enable_lidar')
     enable_head_cam_color = flag('enable_head_cam_color')
     enable_head_cam_depth = flag('enable_head_cam_depth')
+    enable_hand_cam_color = flag('enable_hand_cam_color')
     enable_hand_cam_depth = flag('enable_hand_cam_depth')
+    enable_plate_cam_color = flag('enable_plate_cam_color')
     enable_plate_cam_depth = flag('enable_plate_cam_depth')
+    mujoco_model = LaunchConfiguration('mujoco_model').perform(context)
+    mujoco_headless = flag('mujoco_headless')
 
     use_serial_urg = flag('use_serial_urg')
 
     if not simulator:
         simulator = 'gz' if enable_gz == 'True' else 'none'
-    elif simulator not in ('none', 'gz', 'isaac'):
-        print(f"Unknown simulator '{simulator}'. Use 'none', 'gz' or 'isaac'.")
+    elif simulator not in ('none', 'gz', 'isaac', 'mujoco'):
+        print(f"Unknown simulator '{simulator}'. Use 'none', 'gz', 'isaac' or 'mujoco'.")
+        exit(1)
+    if simulator == 'mujoco' and not os.path.isfile(mujoco_model):
+        print(f"simulator:=mujoco needs mujoco_model:=<scene.xml>; '{mujoco_model}' does not exist.")
         exit(1)
     enable_gz = 'True' if simulator == 'gz' else 'False'
-    is_sim = simulator in ('gz', 'isaac')
+    is_sim = simulator in ('gz', 'isaac', 'mujoco')
     isaac = simulator == 'isaac'
+    mujoco = simulator == 'mujoco'
+    # The Isaac USD and the MuJoCo MJCF are exported from the merged model (no twin servo joints)
+    merged = isaac or mujoco
+    tf_prefix = robot_name + '/' if enable_tf_prefix else ''
     # Isaac's controller_manager lives in the robot USD and only appears once the sim plays
     spawner_timeout = ['--controller-manager-timeout', '120', '--switch-timeout', '30'] if isaac else []
 
@@ -119,9 +168,13 @@ def launch_gz(context, *args, **kwargs):
             'enable_arm'  : enable_arm,
             'enable_hand' : enable_hand,
             'enable_head' : enable_head,
-            # The Isaac USD is exported from the merged model (no twin servo joints), so the TF tree must match
+            # The Isaac USD / MuJoCo MJCF are exported from the merged model (no twin servo joints), so the TF
+            # tree must match. enable_mujoco supersedes enable_gz (ros2_control on MujocoSystemInterface).
             'enable_gz'   : 'True' if is_sim else 'False',
-            'merge_dual_servos': 'True' if isaac else 'False',
+            'enable_mujoco': 'True' if mujoco else 'False',
+            'mujoco_model': mujoco_model,
+            'mujoco_headless': mujoco_headless.lower(),
+            'merge_dual_servos': 'True' if merged else 'False',
             'robot_name'  : robot_name,
             'head_cam_type': head_cam_type,
             'enable_lidar': enable_lidar,
@@ -365,8 +418,8 @@ def launch_gz(context, *args, **kwargs):
         launch_arguments={
             'robot_name': robot_name,
             'enable_gz': 'True' if is_sim else 'False',
-            # The Isaac model has no twin servo joints, so the arm trajectories must not carry them
-            'dual_servo_twins': 'False' if isaac else 'True',
+            # The Isaac / MuJoCo models have no twin servo joints, so the arm trajectories must not carry them
+            'dual_servo_twins': 'False' if merged else 'True',
         }.items(),
     )
 
@@ -416,6 +469,99 @@ def launch_gz(context, *args, **kwargs):
             output='log',
         ))
 
+    # MuJoCo: the descriptor's camera layout. The CameraPlugin publishes colour, raw depth (32FC1 m, in the colour
+    # optical frame) and one camera_info; depth/camera_info, depth/points and the compressed transports come from
+    # the ROS side. The top-plate camera has no optical frame in the URDF, so it gets no point cloud.
+    mujoco_cams = [
+        # camera,        color flag,            depth flag,             raw depth topic,        points
+        ('head_camera',  enable_head_cam_color,  enable_head_cam_depth,  'depth/image_raw',      True),
+        ('hand_camera',  enable_hand_cam_color,  enable_hand_cam_depth,  'depth/image_rect_raw', True),
+        ('plate_camera', enable_plate_cam_color, enable_plate_cam_depth, 'depth/image_rect_raw', False),
+    ]
+    mujoco_sensor_nodes = []
+    if mujoco:
+        for cam, color_on, depth_on, raw_depth, points in mujoco_cams:
+            if depth_on == 'True':
+                depth_topic = f'/{robot_name}/{cam}/{raw_depth}'
+                mujoco_sensor_nodes.append(Node(
+                    package='topic_tools',
+                    executable='relay',
+                    name=f'{cam}_depth_info_relay',
+                    namespace=robot_name,
+                    parameters=[{
+                        'use_sim_time': True,
+                        'input_topic':  f'/{robot_name}/{cam}/color/camera_info',
+                        'output_topic': f'/{robot_name}/{cam}/depth/camera_info',
+                    }],
+                    output='log',
+                ))
+                if points:
+                    mujoco_sensor_nodes.append(Node(
+                        package='depth_image_proc',
+                        executable='point_cloud_xyz_node',
+                        name=f'{cam}_point_cloud_xyz',
+                        namespace=robot_name,
+                        parameters=[{
+                            'use_sim_time': True,
+                            f'qos_overrides.{depth_topic}.subscription.reliability': 'best_effort',
+                            f'qos_overrides./{robot_name}/{cam}/depth/camera_info.subscription.reliability': 'best_effort',
+                            f'qos_overrides./{robot_name}/{cam}/depth/points.publisher.reliability': 'best_effort',
+                            f'qos_overrides./{robot_name}/{cam}/depth/points.publisher.depth': 1,
+                        }],
+                        remappings=[
+                            ('image_rect',  depth_topic),
+                            ('camera_info', f'/{robot_name}/{cam}/depth/camera_info'),
+                            ('points',      f'/{robot_name}/{cam}/depth/points'),
+                        ],
+                        output='screen',
+                    ))
+            if color_on == 'True':
+                in_topic = f'/{robot_name}/{cam}/color/image_raw'
+                mujoco_sensor_nodes.append(Node(
+                    package='image_transport',
+                    executable='republish',
+                    name=f'{cam}_compressed_republisher',
+                    namespace=robot_name,
+                    remappings=[
+                        ('in',             in_topic),
+                        ('out/compressed', f'{in_topic}/compressed'),
+                    ],
+                    parameters=[{
+                        'in_transport': 'raw',
+                        'out_transport': 'compressed',
+                        'use_sim_time': True,
+                        f'qos_overrides.{in_topic}.subscription.reliability': 'best_effort',
+                        f'qos_overrides.{in_topic}/compressed.publisher.reliability': 'best_effort',
+                    }],
+                    output='log',
+                ))
+
+        # Patched controller_manager hosting MuJoCo (+ Simulate window); publishes /clock
+        mujoco_plugins_config = (LaunchConfiguration('mujoco_plugins_config').perform(context)
+                                 or os.path.join(get_package_share_directory(
+                                     'sobit_pro_bringup'), 'config', 'mujoco_plugins.yaml'))
+        mujoco_control_node = Node(
+            package='mujoco_ros2_control',
+            executable='ros2_control_node',
+            name='controller_manager',
+            namespace=robot_name,
+            parameters=[
+                os.path.join(get_package_share_directory('sobit_pro_control'), 'config', 'controllers_merged.yaml'),
+                {'use_sim_time': True},
+                _mujoco_plugin_params(
+                    mujoco_plugins_config,
+                    robot_name,
+                    {cam: 'True' in (color_on, depth_on) for cam, color_on, depth_on, _, _ in mujoco_cams},
+                    enable_lidar == 'True',
+                    tf_prefix),
+            ],
+            remappings=[
+                ('controller_manager/robot_description', 'robot_description'),
+            ],
+            output='both',
+            on_exit=Shutdown(),
+        )
+
     # Only the controllers of enabled modules (the hand is on the arm)
     module_controllers = [c for c, on in ((head_trajectory_controller, enable_head == 'True'),
                                           (arm_trajectory_controller, enable_arm == 'True'),
@@ -440,6 +586,38 @@ def launch_gz(context, *args, **kwargs):
                 library_server_launch,
             ]],
             *depth_compressed_nodes,
+        ]
+
+    if mujoco:
+        # Serialize startup so the controller_manager doesn't race robot_state_publisher for
+        # 'robot_description' and the spawners don't pile up.
+        return [
+            robot_state_publisher_node,
+            RegisterEventHandler(
+                event_handler=OnProcessStart(
+                    target_action=robot_state_publisher_node,
+                    on_start=[mujoco_control_node],
+                )
+            ),
+            RegisterEventHandler(
+                event_handler=OnProcessStart(
+                    target_action=mujoco_control_node,
+                    on_start=[joint_state_broadcaster],
+                )
+            ),
+            *[RegisterEventHandler(
+                event_handler=OnProcessExit(
+                    target_action=joint_state_broadcaster,
+                    on_exit=action,
+                )
+            ) for action in [
+                *module_controllers,
+                move_base_node,
+                library_server_launch,
+            ]],
+            # MuJoCo publishes raw depth only: compressedDepth comes from the ROS side (as for Isaac)
+            *depth_compressed_nodes,
+            *mujoco_sensor_nodes,
         ]
 
     if simulator == 'none':

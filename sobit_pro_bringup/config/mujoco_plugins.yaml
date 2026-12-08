@@ -1,0 +1,34 @@
+# mujoco_ros2_control 0.1.2 plugins read their sensor settings here (mujoco_plugins.<label>.<sensor>.*),
+# not from the URDF <sensor> blocks. robot.launch.py prefixes the topics with /<robot_name>/.
+# Topics and frames follow sobit_pro_description/config/sobit_pro.robot.yaml (as Isaac does).
+/**:
+  ros__parameters:
+    mujoco_plugins:
+      cameras:
+        type: "mujoco_ros2_control_plugins/CameraPlugin"
+        # One rate for every camera; resolutions come from the MJCF cameras
+        camera_publish_rate: 10.0
+        head_camera:
+          frame_name: head_camera_rgb_optical_frame
+          info_topic: head_camera/color/camera_info
+          image_topic: head_camera/color/image_raw
+          depth_topic: head_camera/depth/image_raw
+        hand_camera:
+          frame_name: hand_camera_color_optical_frame
+          info_topic: hand_camera/color/camera_info
+          image_topic: hand_camera/color/image_raw
+          depth_topic: hand_camera/depth/image_rect_raw
+        # The URDF has no optical frame for the D415 on the top plate; the descriptor names its link
+        plate_camera:
+          frame_name: plate_top_camera_link
+          info_topic: plate_camera/color/camera_info
+          image_topic: plate_camera/color/image_raw
+          depth_topic: plate_camera/depth/image_rect_raw
+      # MJCF mujoco.plugin.lidar sensor (ros-jazzy-mujoco-3d-lidar): rays, angles and rate live in the MJCF
+      # export (the real UST-20LX over +-90 deg, as gz: 721 rays, 0.06-20 m, 10 Hz); this only names the frame and topic.
+      # Misses are -1 in the LaserScan (upstream behaviour).
+      lidars:
+        type: "mujoco_ros2_control_plugins/Mujoco3dLidarPlugin"
+        lidar:
+          frame_name: lidar_laser
+          topic: scan
