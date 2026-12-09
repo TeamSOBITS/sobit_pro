@@ -1,0 +1,44 @@
+# Hand camera: Intel RealSense D405 on the wrist (descriptor hand_camera, 0.07-0.5 m), realsense2_camera_node started by robot.launch.py.
+# robot.launch.py overrides camera_name (hand_camera: URDF frames <tf_prefix>hand_camera_<stream>_optical_frame), tf_prefix,
+# enable_color, enable_depth, align_depth.enable and pointcloud.enable.
+/**:
+  ros__parameters:
+    serial_no: ""                   # empty = the first D405 (device_type) found
+    usb_port_id: ""
+    device_type: "d405"             # two RealSense devices on the robot: pick this model
+    initial_reset: false            # set true if the camera hangs after a crash (slower start)
+    wait_for_device_timeout: -1.0
+    reconnect_timeout: 6.0
+
+    # TF comes from the URDF (nominal extrinsics)
+    publish_tf: false
+    tf_publish_rate: 0.0
+
+    # 848x480 at 5 fps (the descriptor's size and rate) for colour and depth
+    enable_color: true
+    color_qos: SENSOR_DATA
+    enable_depth: true
+    depth_module:
+      depth_profile: "848,480,5"
+      color_profile: "848,480,5"    # the D405 colour imager is on the depth module
+      depth_format: Z16
+      enable_auto_exposure: true
+    depth_qos: SENSOR_DATA
+    enable_infra1: false
+    enable_infra2: false
+    enable_sync: true
+
+    # depth/image_rect_raw in the depth optical frame; aligned_depth_to_color/ on the colour pixel grid
+    align_depth:
+      enable: true
+
+    # Published as depth/color/points, remapped to depth/points by robot.launch.py
+    pointcloud:
+      enable: true
+      ordered_pc: true
+      stream_filter: 2              # texture from the color stream
+      stream_index_filter: 0
+      pointcloud_qos: SENSOR_DATA
+
+    enable_gyro: false
+    enable_accel: false

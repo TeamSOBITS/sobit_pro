@@ -314,6 +314,39 @@ def launch_gz(context, *args, **kwargs):
             output='log',
         ) for what, src, dst in zip(('image', 'info'), aligned_depth_sources, ('image_raw', 'camera_info'))]
 
+    # Real hand (D405) and top-plate (D415) RealSense cameras on the descriptor's topics (/<robot_name>/<cam>/...: the
+    # node name) and URDF frames (<tf_prefix><camera_name>_<stream>_optical_frame, publish_tf off)
+    realsense_nodes = []
+    if simulator == 'none':
+        for cam, frame_name, color_on, depth_on in (
+            ('hand_camera',  'hand_camera',      enable_hand_cam_color,  enable_hand_cam_depth),
+            ('plate_camera', 'plate_top_camera', enable_plate_cam_color, enable_plate_cam_depth),
+        ):
+            if 'True' not in (color_on, depth_on):
+                continue
+            realsense_nodes.append(Node(
+                package='realsense2_camera',
+                executable='realsense2_camera_node',
+                name=cam,
+                namespace=robot_name,
+                parameters=[
+                    os.path.join(get_package_share_directory('sobit_pro_bringup'), 'config',
+                                 f'{cam}_realsense.yaml'),
+                    {
+                        'camera_name': frame_name,
+                        'tf_prefix': tf_prefix,
+                        'enable_color': color_on == 'True',
+                        'enable_depth': depth_on == 'True',
+                        'align_depth.enable': 'True' == color_on == depth_on,
+                        'pointcloud.enable': depth_on == 'True',
+                    },
+                ],
+                remappings=[('~/depth/color/points', '~/depth/points')],
+                ros_arguments=['--log-level', 'warn'],
+                emulate_tty=True,
+                output='screen',
+            ))
+
     joint_state_broadcaster = Node(
         package='controller_manager',
         executable='spawner',
@@ -734,6 +767,7 @@ def launch_gz(context, *args, **kwargs):
             *([urg_node] if enable_lidar == 'True' else []),
             *([camera_node] if 'True' in (enable_head_cam_color, enable_head_cam_depth) else []),
             *(head_cam_aligned_depth_relays if 'True' == enable_head_cam_color == enable_head_cam_depth else []),
+            *realsense_nodes,
         ]
 
     else:

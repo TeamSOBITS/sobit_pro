@@ -24,6 +24,8 @@
   <!-- Real head camera drivers per head_cam_type (xacro + robot.launch.py): xtion, femtobolt -->
   <exec_depend>openni2_camera</exec_depend>
   <exec_depend>orbbec_camera</exec_depend>
+  <!-- Real hand (D405) and top-plate (D415) cameras -->
+  <exec_depend>realsense2_camera</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
