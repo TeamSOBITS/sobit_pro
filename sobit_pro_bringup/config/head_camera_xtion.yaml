@@ -2,6 +2,6 @@
 # xtion.launch.py sets the frame ids (<tf_prefix>/head_camera_{rgb,depth,ir}_optical_frame); the TF comes from the URDF.
 /**:
   ros__parameters:
-    # Depth registered to colour: depth_registered/image_raw is on the rgb pixel grid, in the rgb optical frame
+    # Depth registered to colour: depth/image_raw is on the colour pixel grid, in the rgb optical frame
     depth_registration: true
     use_device_time: true

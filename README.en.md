@@ -132,7 +132,7 @@ ros2 launch sobit_pro_bringup real_minimal.launch.py head_cam_type:=xtion enable
 
 ### Head Camera Swap
 
-The head camera is chosen with `head_cam_type` (Gazebo and the real robot; the Isaac USD and the MuJoCo MJCF have the Xtion). Each model has its [camera_head_&lt;head_cam_type&gt;.urdf.xacro](sobit_pro_description/urdf/sensor/), all defining the same `camera_head` macro; `head_cam_type` switches the URDF camera, the Gazebo sensor (size, FOV, depth range) and the real driver. The topics are the same for every model: `head_camera/color/`, `head_camera/depth/` (registered to colour), `head_camera/depth/points`, `head_camera/aligned_depth_to_color/` (the real Xtion only keeps its driver's `rgb/` and `depth_registered/`). Frames are the model's URDF colour optical frame.
+The head camera is chosen with `head_cam_type` (Gazebo and the real robot; the Isaac USD and the MuJoCo MJCF have the Xtion). Each model has its [camera_head_&lt;head_cam_type&gt;.urdf.xacro](sobit_pro_description/urdf/sensor/), all defining the same `camera_head` macro; `head_cam_type` switches the URDF camera, the Gazebo sensor (size, FOV, depth range) and the real driver. The topics are the same for every model: `head_camera/color/`, `head_camera/depth/` (registered to colour), `head_camera/depth/points`, `head_camera/aligned_depth_to_color/`. Frames are the model's URDF colour optical frame.
 
 | `head_cam_type` | Camera | Colour optical frame | Gazebo |
 | --- | --- | --- | --- |

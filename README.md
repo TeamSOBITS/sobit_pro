@@ -135,7 +135,7 @@ ros2 launch sobit_pro_bringup real_minimal.launch.py head_cam_type:=xtion enable
 
 ### 頭部カメラの切り替え
 
-頭部カメラは`head_cam_type`で選ぶ（Gazeboと実機．IsaacのUSDとMuJoCoのMJCFはXtionを持つ）．機種ごとに[camera_head_&lt;head_cam_type&gt;.urdf.xacro](sobit_pro_description/urdf/sensor/)があり，同じ`camera_head`マクロを定義する．`head_cam_type`はURDFのカメラ，Gazeboのセンサ（解像度，画角，距離範囲）と実機のドライバを切り替える．トピックは機種によらず`head_camera/color/`，`head_camera/depth/`（カラーに位置合わせ済み），`head_camera/depth/points`，`head_camera/aligned_depth_to_color/`である（実機のXtionのみドライバ名の`rgb/`，`depth_registered/`）．フレームは各機種のURDFのカラー光学フレーム．
+頭部カメラは`head_cam_type`で選ぶ（Gazeboと実機．IsaacのUSDとMuJoCoのMJCFはXtionを持つ）．機種ごとに[camera_head_&lt;head_cam_type&gt;.urdf.xacro](sobit_pro_description/urdf/sensor/)があり，同じ`camera_head`マクロを定義する．`head_cam_type`はURDFのカメラ，Gazeboのセンサ（解像度，画角，距離範囲）と実機のドライバを切り替える．トピックは機種によらず`head_camera/color/`，`head_camera/depth/`（カラーに位置合わせ済み），`head_camera/depth/points`，`head_camera/aligned_depth_to_color/`である．フレームは各機種のURDFのカラー光学フレーム．
 
 | `head_cam_type` | カメラ | カラー光学フレーム | Gazebo |
 | --- | --- | --- | --- |

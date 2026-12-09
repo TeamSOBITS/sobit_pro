@@ -277,8 +277,6 @@ def launch_gz(context, *args, **kwargs):
                     'publish_tf': 'false',  # the URDF has the camera frames
                 }.items()
             )
-            # registered depth and the colour camera_info under the driver's names
-            aligned_depth_sources = ('depth_registered/image_raw', 'rgb/camera_info')
         elif head_cam_type == 'femtobolt':
             # Orbbec Femto Bolt. A plain Node instead of femto_bolt.launch.py (no config file, own namespace), on the
             # descriptor's topics: color/, depth/ (registered to colour), depth/points; frame ids from the URDF.
@@ -300,7 +298,8 @@ def launch_gz(context, *args, **kwargs):
                 ],
                 output='screen',
             )
-            aligned_depth_sources = ('depth/image_raw', 'color/camera_info')
+        # Every head camera driver publishes on the descriptor's topics, depth already registered to colour
+        aligned_depth_sources = ('depth/image_raw', 'color/camera_info')
         # The driver registers depth onto the colour image itself (depth_registration): name it as the RealSense
         # driver names aligned depth, for consumers that look depth up at a colour pixel.
         head_cam_aligned_depth_relays = [Node(

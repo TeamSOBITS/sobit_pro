@@ -86,7 +86,14 @@ def generate_launch_description():
                                 {'rgb_frame_id': [tf_prefix, "/", namespace,"_rgb_optical_frame"]},
                                 {'depth_frame_id': [tf_prefix, "/", namespace,"_depth_optical_frame"]},
                                 {'ir_frame_id': [tf_prefix, "/", namespace,"_ir_optical_frame"]},],
-                    remappings=[('depth/image', 'depth_registered/image_raw')],
+                    # On the descriptor's topics, like the simulators and the other head cameras: color/,
+                    # depth/image_raw (16UC1 mm, registered to colour by depth_registration, so in the rgb optical
+                    # frame with the colour camera_info). image_transport names each camera_info and compressed
+                    # topic after the remapped image. The driver's float depth (depth/image) would also take
+                    # depth/camera_info, so it moves to depth_float/.
+                    remappings=[('rgb/image_raw', 'color/image_raw'),
+                                ('depth_raw/image', 'depth/image_raw'),
+                                ('depth/image', 'depth_float/image')],
                 ),
                 # Create XYZRGB point cloud
                 launch_ros.descriptions.ComposableNode(
@@ -95,10 +102,10 @@ def generate_launch_description():
                     name='points_xyzrgb',
                     namespace=[tf_prefix, "/", namespace],
                     parameters=[{'queue_size': 10}],
-                    remappings=[('rgb/image_rect_color', 'rgb/image_raw'),
-                                ('rgb/camera_info', 'rgb/camera_info'),
-                                ('depth_registered/image_rect', 'depth_registered/image_raw'),
-                                ('points', 'depth_registered/points'), ],
+                    remappings=[('rgb/image_rect_color', 'color/image_raw'),
+                                ('rgb/camera_info', 'color/camera_info'),
+                                ('depth_registered/image_rect', 'depth/image_raw'),
+                                ('points', 'depth/points'), ],
                 ),
             ],
             output='screen',

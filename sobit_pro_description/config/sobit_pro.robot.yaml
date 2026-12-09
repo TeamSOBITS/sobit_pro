@@ -71,8 +71,8 @@ mobile_base:
       kind: velocity
       joints: [wheel_f_l_drive_joint, wheel_f_r_drive_joint, wheel_b_l_drive_joint, wheel_b_r_drive_joint]
 
-# Topics follow the SOBIT HOME layout. The gz bridge differs in <ns>/scan; the real Xtion driver uses rgb/ and
-# depth_registered/ (relayed as aligned_depth_to_color/). In gz every camera's depth is registered, in the colour frame.
+# Topics follow the SOBIT HOME layout. The gz bridge differs in <ns>/scan. Every head camera's depth is registered to
+# colour (real drivers by depth_registration / align_depth, gz by rendering from the colour camera), in the colour frame.
 # head_cam_type:=femtobolt keeps the topics; its frames are head_camera_{color,depth}_optical_frame (camera_head_femtobolt).
 sensors:
   cameras:
