@@ -8,7 +8,7 @@ from launch.substitutions import LaunchConfiguration
 
 def generate_launch_description():
     arg_robot_name = DeclareLaunchArgument('robot_name', default_value='sobit_pro')
-    arg_enable_gz = DeclareLaunchArgument('enable_gz', default_value='False')
+    arg_use_sim_time = DeclareLaunchArgument('use_sim_time', default_value='false')
 
     arg_dual_servo_twins = DeclareLaunchArgument(
         'dual_servo_twins', default_value='True',
@@ -16,7 +16,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         arg_robot_name,
-        arg_enable_gz,
+        arg_use_sim_time,
         arg_dual_servo_twins,
         OpaqueFunction(function = launch_gz),
     ])
@@ -24,7 +24,10 @@ def generate_launch_description():
 
 def launch_gz(context, *args, **kwargs):
     robot_name = LaunchConfiguration('robot_name').perform(context)
-    enable_gz = LaunchConfiguration('enable_gz').perform(context)
+    if 'enable_gz' in context.launch_configurations:
+        print("enable_gz was removed: use use_sim_time:=true|false.")
+        exit(1)
+    use_sim_time = LaunchConfiguration('use_sim_time').perform(context).lower() in ('true', '1', 'yes')
     dual_servo_twins = LaunchConfiguration('dual_servo_twins').perform(context).lower() in ('true', '1', 'yes')
 
     pose_config = os.path.join(
@@ -39,7 +42,7 @@ def launch_gz(context, *args, **kwargs):
         name="joint_action_server",
         namespace=robot_name,
         parameters=[pose_config,
-            {"use_sim_time": True if enable_gz == 'True' else False},
+            {"use_sim_time": use_sim_time},
             {"dual_servo_twins": dual_servo_twins},
         ],
         output="screen",
@@ -51,7 +54,7 @@ def launch_gz(context, *args, **kwargs):
         name="wheel_action_server",
         namespace=robot_name,
         parameters=[
-            {"use_sim_time": True if enable_gz == 'True' else False},
+            {"use_sim_time": use_sim_time},
         ],
         output="screen",
     )

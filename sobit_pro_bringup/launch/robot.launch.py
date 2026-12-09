@@ -81,12 +81,9 @@ def generate_launch_description():
     arg_robot_coords_z = DeclareLaunchArgument('robot_coords_z', default_value='0')
     arg_robot_coords_Y = DeclareLaunchArgument('robot_coords_Y', default_value='0')
 
-    arg_enable_gz = DeclareLaunchArgument(
-        'enable_gz', default_value='False',
-        description='Gazebo (True) or real hardware (False). Superseded by simulator when that is set.')
     arg_simulator = DeclareLaunchArgument(
-        'simulator', default_value='',
-        description="'' (derive from enable_gz) | none (real hardware) | gz | isaac (started externally) | mujoco")
+        'simulator', default_value='none',
+        description="none (real hardware) | gz | isaac (started externally) | mujoco")
     arg_mujoco_model = DeclareLaunchArgument(
         'mujoco_model', default_value='',
         description='simulator:=mujoco only: absolute path of the MJCF scene (world + robot)')
@@ -123,7 +120,6 @@ def generate_launch_description():
         arg_robot_coords_y,
         arg_robot_coords_z,
         arg_robot_coords_Y,
-        arg_enable_gz,
         arg_simulator,
         arg_mujoco_model,
         arg_mujoco_headless,
@@ -159,7 +155,6 @@ def launch_gz(context, *args, **kwargs):
         """'True' / 'False' for a boolean launch argument given as true/True/1/yes or anything else."""
         return 'True' if LaunchConfiguration(name).perform(context).lower() in ('true', '1', 'yes') else 'False'
 
-    enable_gz = flag('enable_gz')
     simulator = LaunchConfiguration('simulator').perform(context).strip().lower()
     enable_tf_prefix = flag('enable_tf_prefix') == 'True'
 
@@ -180,9 +175,12 @@ def launch_gz(context, *args, **kwargs):
 
     use_serial_urg = flag('use_serial_urg')
 
-    if not simulator:
-        simulator = 'gz' if enable_gz == 'True' else 'none'
-    elif simulator not in ('none', 'gz', 'isaac', 'mujoco'):
+    # enable_gz was a second way to pick Gazebo or real hardware; an unknown launch argument is silently ignored,
+    # so fail instead of starting something the caller did not ask for
+    if 'enable_gz' in context.launch_configurations:
+        print("enable_gz was removed: use simulator:=none (real hardware), gz, isaac or mujoco.")
+        exit(1)
+    if simulator not in ('none', 'gz', 'isaac', 'mujoco'):
         print(f"Unknown simulator '{simulator}'. Use 'none', 'gz', 'isaac' or 'mujoco'.")
         exit(1)
     if head_cam_type not in HEAD_CAM_TYPES:
@@ -191,7 +189,7 @@ def launch_gz(context, *args, **kwargs):
     if simulator == 'mujoco' and not os.path.isfile(mujoco_model):
         print(f"simulator:=mujoco needs mujoco_model:=<scene.xml>; '{mujoco_model}' does not exist.")
         exit(1)
-    enable_gz = 'True' if simulator == 'gz' else 'False'
+    enable_gz = simulator == 'gz'
     is_sim = simulator in ('gz', 'isaac', 'mujoco')
     isaac = simulator == 'isaac'
     mujoco = simulator == 'mujoco'
@@ -458,7 +456,7 @@ def launch_gz(context, *args, **kwargs):
         output="screen",
     )
 
-    if enable_gz == 'True':
+    if enable_gz:
         gz_spawn_entity_node = Node(
             package='ros_gz_sim',
             executable='create',
@@ -540,7 +538,7 @@ def launch_gz(context, *args, **kwargs):
         ]),
         launch_arguments={
             'robot_name': robot_name,
-            'enable_gz': 'True' if is_sim else 'False',
+            'use_sim_time': 'True' if is_sim else 'False',
             # The Isaac / MuJoCo models have no twin servo joints, so the arm trajectories must not carry them
             'dual_servo_twins': 'False' if merged else 'True',
         }.items(),

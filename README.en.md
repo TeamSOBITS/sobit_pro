@@ -147,7 +147,7 @@ ros2 launch sobit_pro_bringup sim_minimal.launch.py head_cam_type:=femtobolt
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ### How to Launch the Simulator
-[sim_minimal.launch.py](sobit_pro_bringup/launch/sim_minimal.launch.py) starts Gazebo Harmonic (`simulator:=gz`, default), Isaac Sim (`simulator:=isaac`) or MuJoCo (`simulator:=mujoco`, see [Run on MuJoCo](#run-on-mujoco)). The arguments every SOBITS robot shares (`world_model`, `world_closed`, spawn pose, `headless`, `enable_viz`, ...) come from `sobits_sim_worlds.sim_launch` and are the same as on SOBIT HOME and SOBIT LIGHT (`--show-args` lists them all).
+[sim_minimal.launch.py](sobit_pro_bringup/launch/sim_minimal.launch.py) starts Gazebo Harmonic (`simulator:=gz`, default), Isaac Sim (`simulator:=isaac`) or MuJoCo (`simulator:=mujoco`, see [Run on MuJoCo](#run-on-mujoco)). The arguments every SOBITS robot shares (`world_model`, `world_closed`, spawn pose, `headless`, `enable_viz`, ...) come from `sobits_sim_worlds.sim_launch` and are the same as on SOBIT HOME and SOBIT LIGHT (`--show-args` lists them all). `robot.launch.py` itself takes the same `simulator` argument (`none`, `gz`, `isaac` or `mujoco`; default `none`, the real robot, as on SOBIT HOME and SOBIT LIGHT); the old `enable_gz` argument is gone and stops the launch if passed.
 ```sh
 ros2 launch sobit_pro_bringup sim_minimal.launch.py world_model:=rcw2026_arena enable_viz:=rviz
 ```
