@@ -1,6 +1,8 @@
 # mujoco_ros2_control 0.1.2 plugins read their sensor settings here (mujoco_plugins.<label>.<sensor>.*),
 # not from the URDF <sensor> blocks. robot.launch.py prefixes the topics with /<robot_name>/.
 # Topics and frames follow sobit_pro_description/config/sobit_pro.robot.yaml (as Isaac does).
+# depth_topic is the descriptor's 16UC1 topic: the plugin renders 32FC1 metres, so robot.launch.py moves it to the
+# float topic (sim_depth_float_topic, e.g. depth/image_float) and convert_metric publishes depth_topic in millimetres.
 /**:
   ros__parameters:
     mujoco_plugins:

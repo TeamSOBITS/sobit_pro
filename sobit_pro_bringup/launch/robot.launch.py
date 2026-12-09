@@ -14,6 +14,13 @@ import xacro
 import yaml
 
 
+def sim_depth_float_topic(raw_topic):
+    """Where a simulator publishes its 32FC1 depth (metres): depth/image_raw -> depth/image_float, depth/image_rect_raw
+    -> depth/image_rect_float. convert_metric republishes it as 16UC1 millimetres on the descriptor's raw topic, the
+    encoding of the real drivers (and the descriptor's)."""
+    return raw_topic.replace('_raw', '_float')
+
+
 def _mujoco_plugin_params(path, robot_name, cameras_on, enable_lidar, frame_prefix):
     """mujoco_plugins.yaml with the enable_* flags applied: the CameraPlugin renders every MJCF
     camera, so disabled ones are only polled; the lidar plugin is dropped without the lidar."""
@@ -28,6 +35,9 @@ def _mujoco_plugin_params(path, robot_name, cameras_on, enable_lidar, frame_pref
         for sensor in label.values():
             if isinstance(sensor, dict):
                 sensor['frame_name'] = frame_prefix + sensor['frame_name']
+                # The plugin renders 32FC1 depth: to the float topic, converted to the descriptor's raw topic
+                if 'depth_topic' in sensor:
+                    sensor['depth_topic'] = sim_depth_float_topic(sensor['depth_topic'])
                 # Relative topics would land under /<robot_name>/<label>/
                 for key in [k for k in sensor if k.endswith('topic')]:
                     sensor[key] = f'/{robot_name}/{sensor[key]}'
@@ -486,7 +496,7 @@ def launch_gz(context, *args, **kwargs):
             topics = [(gz, ros, kind) for on, gz, ros, kind in (
                 (color_on, 'color',             'color/image_raw',   'Image'),
                 (color_on, 'camera_info',       'color/camera_info', 'CameraInfo'),
-                (depth_on, 'depth/image',       raw_depth,           'Image'),
+                (depth_on, 'depth/image',       sim_depth_float_topic(raw_depth), 'Image'),
                 (depth_on, 'depth/camera_info', 'depth/camera_info', 'CameraInfo'),
             ) if on == 'True']
             if not topics:
@@ -501,7 +511,10 @@ def launch_gz(context, *args, **kwargs):
                 parameters=[{
                     'use_sim_time': True,
                     'override_frame_id': tf_prefix + frame,
-                    **{f'qos_overrides.{pre}{ros}.publisher.reliability': 'best_effort' for _, ros, _ in topics},
+                    # The float depth stays RELIABLE: convert_metric copies the QoS of the publisher it finds when
+                    # it subscribes, RELIABLE when there is none yet, which a best-effort bridge would never match
+                    **{f'qos_overrides.{pre}{ros}.publisher.reliability': 'best_effort' for _, ros, _ in topics
+                       if not ros.endswith('_float')},
                     **{f'qos_overrides.{pre}{ros}.publisher.depth': 1 for _, ros, _ in topics},
                 }],
                 output='screen',
@@ -539,45 +552,40 @@ def launch_gz(context, *args, **kwargs):
         output="screen",
     )
 
-    # The simulators publish raw depth only; the compressedDepth transport comes from the ROS side
-    depth_compressed_nodes = []
-    for cam, on, raw_topic in [
-        ('head_camera',  enable_head_cam_depth, 'depth/image_raw'),
-        ('hand_camera',  enable_hand_cam_depth, 'depth/image_rect_raw'),
-        ('plate_camera', enable_plate_cam_depth, 'depth/image_rect_raw'),
-    ]:
-        if on != 'True':
-            continue
-        in_topic = f'/{robot_name}/{cam}/{raw_topic}'
-        depth_compressed_nodes.append(Node(
-            package='image_transport',
-            executable='republish',
-            name=f'{cam}_depth_compressed_republisher',
-            namespace=robot_name,
-            remappings=[
-                ('in',                  in_topic),
-                ('out/compressedDepth', f'{in_topic}/compressedDepth'),
-            ],
-            parameters=[{
-                # image_transport 5.x ignores positional transports
-                'in_transport': 'raw',
-                'out_transport': 'compressedDepth',
-                'use_sim_time': True,
-                f'qos_overrides.{in_topic}.subscription.reliability': 'best_effort',
-                f'qos_overrides.{in_topic}/compressedDepth.publisher.reliability': 'best_effort',
-                f'qos_overrides.{in_topic}/compressedDepth.publisher.depth': 1,
-            }],
-            output='log',
-        ))
-
-    # The descriptor's camera layout. MuJoCo's CameraPlugin and the gz sensors publish colour, raw depth (32FC1 m, in
-    # the colour optical frame) and camera_info; depth/points and the compressed transports come from the ROS side.
+    # The descriptor's camera layout. MuJoCo's CameraPlugin and the gz sensors publish colour, depth (32FC1 m on
+    # sim_depth_float_topic, in the colour optical frame) and camera_info; the 16UC1 raw depth, depth/points and the
+    # compressed transports come from the ROS side.
     sim_cams = [
         # camera,        color flag,             depth flag,             raw depth topic
         ('head_camera',  enable_head_cam_color,  enable_head_cam_depth,  'depth/image_raw'),
         ('hand_camera',  enable_hand_cam_color,  enable_hand_cam_depth,  'depth/image_rect_raw'),
         ('plate_camera', enable_plate_cam_color, enable_plate_cam_depth, 'depth/image_rect_raw'),
     ]
+    # Every simulator renders 32FC1 depth in metres on sim_depth_float_topic; convert_metric (32FC1 in -> 16UC1 mm,
+    # NaN -> 0) republishes it on the descriptor's raw topic, as the real drivers publish it, for the point cloud,
+    # compressedDepth (lossless for 16UC1) and aligned_depth_to_color/.
+    sim_depth_converters = [] if not is_sim else [Node(
+        package='depth_image_proc',
+        executable='convert_metric_node',
+        name=f'{cam}_depth_to_mm',
+        namespace=robot_name,
+        remappings=[
+            ('image_raw', f'/{robot_name}/{cam}/{sim_depth_float_topic(raw_depth)}'),
+            ('image',     f'/{robot_name}/{cam}/{raw_depth}'),
+        ],
+        parameters=[{
+            'use_sim_time': True,
+            # Best effort like the simulators' other camera topics: point_cloud_xyz takes the QoS of the depth
+            # publisher for camera_info too, which a RELIABLE subscription would never get from the gz bridge
+            f'qos_overrides./{robot_name}/{cam}/{raw_depth}.publisher.reliability': 'best_effort',
+            f'qos_overrides./{robot_name}/{cam}/{raw_depth}.publisher.depth': 1,
+            # Its image_transport publisher also advertises compressedDepth (lossless PNG for 16UC1)
+            f'qos_overrides./{robot_name}/{cam}/{raw_depth}/compressedDepth.publisher.reliability': 'best_effort',
+            f'qos_overrides./{robot_name}/{cam}/{raw_depth}/compressedDepth.publisher.depth': 1,
+        }],
+        output='log',
+    ) for cam, _, depth_on, raw_depth in sim_cams if depth_on == 'True']
+
     # Every simulator renders depth from the colour camera, so raw depth is already on the colour pixel grid
     # (and carries the colour frame): relay it under the name the RealSense driver gives aligned depth, with the
     # colour camera_info, for consumers that look depth up at a colour pixel.
@@ -709,7 +717,7 @@ def launch_gz(context, *args, **kwargs):
                 move_base_node,
                 library_server_launch,
             ]],
-            *depth_compressed_nodes,
+            *sim_depth_converters,
             *aligned_depth_relays,
         ]
 
@@ -740,8 +748,7 @@ def launch_gz(context, *args, **kwargs):
                 move_base_node,
                 library_server_launch,
             ]],
-            # MuJoCo publishes raw depth only: compressedDepth comes from the ROS side (as for Isaac)
-            *depth_compressed_nodes,
+            *sim_depth_converters,
             *mujoco_sensor_nodes,
             *aligned_depth_relays,
         ]
@@ -800,7 +807,7 @@ def launch_gz(context, *args, **kwargs):
             ),
             robot_state_publisher_node,
             *gz_camera_bridge_nodes,
+            *sim_depth_converters,
             *mujoco_sensor_nodes,
-            *depth_compressed_nodes,
             *aligned_depth_relays,
         ]
