@@ -74,7 +74,8 @@ mobile_base:
 # Topics follow the SOBIT HOME layout. The gz bridge differs in <ns>/scan. Every head camera's depth is registered to
 # colour (real drivers by depth_registration / align_depth, gz by rendering from the colour camera), in the colour frame.
 # Depth is 16UC1 mm everywhere: the simulators render 32FC1 m on depth/image{,_rect}_float and robot.launch.py's
-# convert_metric republishes it on the raw_topic below (urdf2usd_ros config/sobit_pro.yaml points Isaac there).
+# sim_depth_to_mm (sobits_sim_worlds) republishes it on the raw_topic below, 0 outside range_m as a real camera gives
+# (urdf2usd_ros config/sobit_pro.yaml points Isaac there).
 # head_cam_type:=femtobolt keeps the topics; its frames are head_camera_{color,depth}_optical_frame (camera_head_femtobolt).
 sensors:
   cameras:

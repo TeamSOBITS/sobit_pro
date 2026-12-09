@@ -16,9 +16,16 @@ import yaml
 
 def sim_depth_float_topic(raw_topic):
     """Where a simulator publishes its 32FC1 depth (metres): depth/image_raw -> depth/image_float, depth/image_rect_raw
-    -> depth/image_rect_float. convert_metric republishes it as 16UC1 millimetres on the descriptor's raw topic, the
-    encoding of the real drivers (and the descriptor's)."""
+    -> depth/image_rect_float. sobits_sim_worlds' sim_depth_to_mm republishes it as 16UC1 millimetres on the
+    descriptor's raw topic, the encoding of the real drivers (and the descriptor's)."""
     return raw_topic.replace('_raw', '_float')
+
+
+def _descriptor_depth_ranges(robot_id):
+    """{camera: (min_m, max_m)} of the robot descriptor's depth streams with a range_m"""
+    from sobits_robot_descriptor import load
+    return {cam.name: tuple(cam.depth.range_m) for cam in load(robot_id).cameras
+            if cam.depth and cam.depth.range_m}
 
 
 def _mujoco_plugin_params(path, robot_name, cameras_on, enable_lidar, frame_prefix):
@@ -51,6 +58,11 @@ HEAD_CAM_COLOR_FRAMES = {
     'femtobolt': 'head_camera_color_optical_frame',
 }
 HEAD_CAM_TYPES = tuple(HEAD_CAM_COLOR_FRAMES)
+# Depth range of the head cameras the descriptor does not describe (its head_camera is the Xtion's): as the gz sensor
+# (gazebo.urdf.xacro), for sim_depth_to_mm
+HEAD_CAM_DEPTH_RANGES = {
+    'femtobolt': (0.5, 3.86),
+}
 
 
 def generate_launch_description():
@@ -511,10 +523,7 @@ def launch_gz(context, *args, **kwargs):
                 parameters=[{
                     'use_sim_time': True,
                     'override_frame_id': tf_prefix + frame,
-                    # The float depth stays RELIABLE: convert_metric copies the QoS of the publisher it finds when
-                    # it subscribes, RELIABLE when there is none yet, which a best-effort bridge would never match
-                    **{f'qos_overrides.{pre}{ros}.publisher.reliability': 'best_effort' for _, ros, _ in topics
-                       if not ros.endswith('_float')},
+                    **{f'qos_overrides.{pre}{ros}.publisher.reliability': 'best_effort' for _, ros, _ in topics},
                     **{f'qos_overrides.{pre}{ros}.publisher.depth': 1 for _, ros, _ in topics},
                 }],
                 output='screen',
@@ -561,30 +570,31 @@ def launch_gz(context, *args, **kwargs):
         ('hand_camera',  enable_hand_cam_color,  enable_hand_cam_depth,  'depth/image_rect_raw'),
         ('plate_camera', enable_plate_cam_color, enable_plate_cam_depth, 'depth/image_rect_raw'),
     ]
-    # Every simulator renders 32FC1 depth in metres on sim_depth_float_topic; convert_metric (32FC1 in -> 16UC1 mm,
-    # NaN -> 0) republishes it on the descriptor's raw topic, as the real drivers publish it, for the point cloud,
-    # compressedDepth (lossless for 16UC1) and aligned_depth_to_color/.
-    sim_depth_converters = [] if not is_sim else [Node(
-        package='depth_image_proc',
-        executable='convert_metric_node',
-        name=f'{cam}_depth_to_mm',
-        namespace=robot_name,
-        remappings=[
-            ('image_raw', f'/{robot_name}/{cam}/{sim_depth_float_topic(raw_depth)}'),
-            ('image',     f'/{robot_name}/{cam}/{raw_depth}'),
-        ],
-        parameters=[{
-            'use_sim_time': True,
-            # Best effort like the simulators' other camera topics: point_cloud_xyz takes the QoS of the depth
-            # publisher for camera_info too, which a RELIABLE subscription would never get from the gz bridge
-            f'qos_overrides./{robot_name}/{cam}/{raw_depth}.publisher.reliability': 'best_effort',
-            f'qos_overrides./{robot_name}/{cam}/{raw_depth}.publisher.depth': 1,
-            # Its image_transport publisher also advertises compressedDepth (lossless PNG for 16UC1)
-            f'qos_overrides./{robot_name}/{cam}/{raw_depth}/compressedDepth.publisher.reliability': 'best_effort',
-            f'qos_overrides./{robot_name}/{cam}/{raw_depth}/compressedDepth.publisher.depth': 1,
-        }],
-        output='log',
-    ) for cam, _, depth_on, raw_depth in sim_cams if depth_on == 'True']
+    # Every simulator renders 32FC1 depth in metres on sim_depth_float_topic; sobits_sim_worlds' sim_depth_to_mm
+    # republishes it on the descriptor's raw topic as the real drivers publish it, 16UC1 mm with 0 outside the camera's
+    # range (the simulators cannot clip depth per camera without clipping colour too), for the point cloud,
+    # compressedDepth (its own image_transport publisher; lossless PNG for 16UC1) and aligned_depth_to_color/.
+    sim_depth_converters = []
+    if is_sim:
+        depth_ranges = _descriptor_depth_ranges('sobit_pro')
+        if head_cam_type in HEAD_CAM_DEPTH_RANGES:
+            depth_ranges['head_camera'] = HEAD_CAM_DEPTH_RANGES[head_cam_type]
+        sim_depth_converters = [Node(
+            package='sobits_sim_worlds',
+            executable='sim_depth_to_mm_node',
+            name=f'{cam}_depth_to_mm',
+            namespace=robot_name,
+            remappings=[
+                ('depth_float', f'/{robot_name}/{cam}/{sim_depth_float_topic(raw_depth)}'),
+                ('depth',       f'/{robot_name}/{cam}/{raw_depth}'),
+            ],
+            parameters=[{
+                'use_sim_time': True,
+                'min_m': float(depth_ranges[cam][0]),
+                'max_m': float(depth_ranges[cam][1]),
+            }],
+            output='log',
+        ) for cam, _, depth_on, raw_depth in sim_cams if depth_on == 'True']
 
     # Every simulator renders depth from the colour camera, so raw depth is already on the colour pixel grid
     # (and carries the colour frame): relay it under the name the RealSense driver gives aligned depth, with the
