@@ -261,19 +261,6 @@ def launch_gz(context, *args, **kwargs):
                 output='log',
             ) for what, src, dst in (('image', 'depth_registered/image_raw', 'image_raw'),
                                      ('info', 'rgb/camera_info', 'camera_info'))]
-        elif (head_cam_type == "azure_kinect"):
-            camera_node = IncludeLaunchDescription(
-                PythonLaunchDescriptionSource([
-                    PathJoinSubstitution([os.path.join(
-                        get_package_share_directory('sobit_pro_bringup'),
-                        'launch',
-                        'azure_kinect.launch.py')
-                    ])
-                ]),
-                launch_arguments={
-                    'namespace': robot_name,
-                }.items()
-            )
         elif (head_cam_type == "femtobolt"): # TODO
             camera_node = IncludeLaunchDescription(
                 PythonLaunchDescriptionSource([

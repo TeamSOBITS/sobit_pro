@@ -13,7 +13,6 @@ ros_packages=(
     "dynamixel_hardware"
     "realsense_ros" \
     "urg_node" \
-    # "azure_kinect_ros_driver" \ # TODO
     "sobits_sim_worlds"
 )
 
