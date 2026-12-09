@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the simulator URDF of SOBIT PRO (input of urdf2usd_ros and other converters).
 
-- xacro with enable_gz:=True and merge_dual_servos:=True (one joint per dual-servo axis);
+- xacro with simulator:=gz and merge_dual_servos:=True (one joint per dual-servo axis);
 - the inertials of config/inertials.yaml also on the links of third-party xacros (lidar, RealSense);
 - mesh URIs as package:// instead of the absolute file:// paths of the xacros.
 
@@ -19,7 +19,7 @@ from pathlib import Path
 import yaml
 from ament_index_python.packages import get_package_share_directory
 
-SIM_ARGS = ["enable_gz:=True", "merge_dual_servos:=True"]
+SIM_ARGS = ["simulator:=gz", "merge_dual_servos:=True"]
 
 
 def set_inertial(link, d: dict) -> None:

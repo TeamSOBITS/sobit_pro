@@ -9,7 +9,7 @@ What is left of the robot's 16 kg (README) is wiring and electronics, a box on t
 
 Run on a render with the twin servos merged, from a Python environment with numpy, trimesh and PyYAML:
 
-    xacro robots/sobit_pro_robot.urdf.xacro enable_gz:=True merge_dual_servos:=True > /tmp/sobit_pro.urdf
+    xacro robots/sobit_pro_robot.urdf.xacro simulator:=gz merge_dual_servos:=True > /tmp/sobit_pro.urdf
     python3 scripts/estimate_inertials.py /tmp/sobit_pro.urdf \\
         --package-path urg_node=<src>/urg_node --package-path realsense2_description=<src>/realsense2_description
 

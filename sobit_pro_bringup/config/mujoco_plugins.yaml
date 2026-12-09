@@ -19,12 +19,12 @@
           frame_name: hand_camera_color_optical_frame
           info_topic: hand_camera/color/camera_info
           image_topic: hand_camera/color/image_raw
-          depth_topic: hand_camera/depth/image_rect_raw
+          depth_topic: hand_camera/depth/image_raw
         plate_camera:
           frame_name: plate_top_camera_color_optical_frame
           info_topic: plate_camera/color/camera_info
           image_topic: plate_camera/color/image_raw
-          depth_topic: plate_camera/depth/image_rect_raw
+          depth_topic: plate_camera/depth/image_raw
       # MJCF mujoco.plugin.lidar sensor (ros-jazzy-mujoco-3d-lidar): rays, angles and rate live in the MJCF
       # export (the real UST-20LX over +-90 deg, as gz: 721 rays, 0.06-20 m, 10 Hz); this only names the frame and topic.
       # Misses are -1 in the LaserScan (upstream behaviour).
