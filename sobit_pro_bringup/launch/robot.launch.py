@@ -34,9 +34,16 @@ def _mujoco_plugin_params(path, robot_name, cameras_on, enable_lidar, frame_pref
     return params
 
 
+# Head camera models: one sobit_pro_description/urdf/sensor/camera_head_<type>.urdf.xacro each
+HEAD_CAM_TYPES = ('xtion',)
+
+
 def generate_launch_description():
     arg_robot_name = DeclareLaunchArgument('robot_name', default_value='sobit_pro')
-    arg_head_camera = DeclareLaunchArgument('head_cam_type', default_value='xtion')
+    arg_head_camera = DeclareLaunchArgument(
+        'head_cam_type', default_value='xtion',
+        description='Head RGB-D camera model: ' + ' | '.join(HEAD_CAM_TYPES) +
+                    '. Selects the URDF camera, the Gazebo sensor and the real driver.')
 
     arg_robot_coords_x = DeclareLaunchArgument('robot_coords_x', default_value='0')
     arg_robot_coords_y = DeclareLaunchArgument('robot_coords_y', default_value='0')
@@ -108,7 +115,7 @@ def generate_launch_description():
 
 def launch_gz(context, *args, **kwargs):
     robot_name = LaunchConfiguration('robot_name').perform(context)
-    head_cam_type = LaunchConfiguration('head_cam_type').perform(context)
+    head_cam_type = LaunchConfiguration('head_cam_type').perform(context).strip().lower()
 
     robot_coords_x = LaunchConfiguration('robot_coords_x').perform(context)
     robot_coords_y = LaunchConfiguration('robot_coords_y').perform(context)
@@ -144,6 +151,9 @@ def launch_gz(context, *args, **kwargs):
         simulator = 'gz' if enable_gz == 'True' else 'none'
     elif simulator not in ('none', 'gz', 'isaac', 'mujoco'):
         print(f"Unknown simulator '{simulator}'. Use 'none', 'gz', 'isaac' or 'mujoco'.")
+        exit(1)
+    if head_cam_type not in HEAD_CAM_TYPES:
+        print(f"Unknown head_cam_type '{head_cam_type}'. Use one of: {', '.join(HEAD_CAM_TYPES)}.")
         exit(1)
     if simulator == 'mujoco' and not os.path.isfile(mujoco_model):
         print(f"simulator:=mujoco needs mujoco_model:=<scene.xml>; '{mujoco_model}' does not exist.")
@@ -261,19 +271,6 @@ def launch_gz(context, *args, **kwargs):
                 output='log',
             ) for what, src, dst in (('image', 'depth_registered/image_raw', 'image_raw'),
                                      ('info', 'rgb/camera_info', 'camera_info'))]
-        elif (head_cam_type == "femtobolt"): # TODO
-            camera_node = IncludeLaunchDescription(
-                PythonLaunchDescriptionSource([
-                    PathJoinSubstitution([os.path.join(
-                        get_package_share_directory('sobit_pro_bringup'),
-                        'launch',
-                        'femtobolt.launch.py')
-                    ])
-                ]),
-                launch_arguments={
-                    'namespace': robot_name,
-                }.items()
-            )
         else:
             camera_node = None
 

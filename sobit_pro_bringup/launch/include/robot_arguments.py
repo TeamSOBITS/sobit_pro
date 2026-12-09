@@ -9,6 +9,7 @@ ROBOT_NAME = 'sobit_pro'
 ENABLE_TF_PREFIX = 'true'
 ROBOT_COORDS_Z = '0.01'  # spawned just above the floor
 EMPTY_WORLD = ('sobit_pro_description', 'worlds/empty_w_physics.sdf')  # its 4 ms physics step
+HEAD_CAM_TYPES = ['xtion']  # robot.launch.py HEAD_CAM_TYPES
 
 
 def module_arguments(sim):
@@ -24,8 +25,8 @@ def module_arguments(sim):
         DeclareLaunchArgument('enable_lidar', default_value='true', description='Sensor: lidar'),
     ]
     if sim in ('gz', 'real'):  # Isaac uses the camera of the robot USD
-        args.append(DeclareLaunchArgument('head_cam_type', default_value='xtion',
-                                          description='Head camera model: xtion | femtobolt'))
+        args.append(DeclareLaunchArgument('head_cam_type', default_value='xtion', choices=HEAD_CAM_TYPES,
+                                          description='Head camera model: ' + ' | '.join(HEAD_CAM_TYPES)))
     if sim in ('isaac', 'mujoco'):  # the robot USD / MJCF has the hand and top-plate cameras too
         args += [DeclareLaunchArgument(f'enable_{cam}_cam_{stream}', default_value='true',
                                        description=f'Sensor: {cam} camera {stream} stream')

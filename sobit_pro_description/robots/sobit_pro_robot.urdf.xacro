@@ -19,6 +19,15 @@
   <xacro:include filename="$(find sobit_pro_description)/urdf/hand/hand.urdf.xacro" />
   <xacro:include filename="$(find sobit_pro_description)/urdf/head/head.urdf.xacro" />
 
+  <!-- Head camera model: xtion (ASUS Xtion PRO LIVE). Declared before the sensor includes because it selects
+       camera_head_<type>.urdf.xacro (all define the camera_head macro); robot.launch.py sets it. -->
+  <xacro:arg name="head_cam_type" default="xtion" />
+  <xacro:property name="head_cam_types" value="${['xtion']}" />
+  <xacro:unless value="${'$(arg head_cam_type)' in head_cam_types}">
+    ${xacro.fatal("head_cam_type must be one of " + str(head_cam_types) + ", got '$(arg head_cam_type)'")}
+  </xacro:unless>
+  <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/camera_head_$(arg head_cam_type).urdf.xacro" />
+
   <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/mic.urdf.xacro" />
   <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/lidar.urdf.xacro" />
   <!-- <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/realsense_l515.urdf.xacro" /> -->
@@ -51,7 +60,6 @@
   <xacro:arg name="merge_dual_servos"         default="False" />
 
   <xacro:arg name="robot_name"                default="sobit_pro" />
-  <xacro:arg name="head_cam_type"          default="xtion" />
 
   <!-- ${...} evaluates a Python literal, where only True/False parse. -->
   <xacro:property name="mujoco_on" value="${'$(arg enable_mujoco)'.lower() in ('true', '1')}" />
@@ -163,12 +171,7 @@
 
 
   <xacro:if value="${$(arg enable_head)}">
-    <!-- Xtion -->
-    <xacro:if value="$(eval head_cam_type == 'xtion')">
-    <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/xtion.urdf.xacro" />
-    <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/xtion_fixed.urdf.xacro" />
-      <xacro:xtion_fixed prefix="head_camera" parent="head_tilt_link"/>
-    </xacro:if>
+    <xacro:camera_head prefix="head_camera" parent="head_tilt_link" />
   </xacro:if>
 
   <!-- Add Dynamixel plugins -->

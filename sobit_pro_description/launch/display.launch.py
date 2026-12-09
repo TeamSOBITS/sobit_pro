@@ -11,7 +11,7 @@ def generate_launch_description():
     use_gui = LaunchConfiguration('use_gui', default='True')
 
     robot_name = "sobit_pro"
-    head_cam_type = "xtion" ## "xtion" or "femtobolt"
+    head_cam_type = "xtion" ## camera_head_<type>.urdf.xacro: "xtion"
 
     rviz_config = os.path.join(get_package_share_directory(
         'sobit_pro_description'), "rviz", "display.rviz")
