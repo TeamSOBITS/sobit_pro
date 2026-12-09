@@ -27,7 +27,7 @@ def module_arguments(sim):
     if sim in ('gz', 'real'):  # Isaac uses the camera of the robot USD
         args.append(DeclareLaunchArgument('head_cam_type', default_value='xtion', choices=HEAD_CAM_TYPES,
                                           description='Head camera model: ' + ' | '.join(HEAD_CAM_TYPES)))
-    if sim in ('isaac', 'mujoco'):  # the robot USD / MJCF has the hand and top-plate cameras too
+    if sim in ('gz', 'isaac', 'mujoco'):  # the hand and top-plate cameras
         args += [DeclareLaunchArgument(f'enable_{cam}_cam_{stream}', default_value='true',
                                        description=f'Sensor: {cam} camera {stream} stream')
                  for cam in ('hand', 'plate') for stream in ('color', 'depth')]

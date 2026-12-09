@@ -55,6 +55,11 @@
   <xacro:arg name="enable_lidar"           default="True" />
   <xacro:arg name="enable_head_cam_color"  default="True" />
   <xacro:arg name="enable_head_cam_depth"  default="True" />
+  <!-- Gazebo only: the hand (D405) and top-plate (D415) cameras -->
+  <xacro:arg name="enable_hand_cam_color"  default="True" />
+  <xacro:arg name="enable_hand_cam_depth"  default="True" />
+  <xacro:arg name="enable_plate_cam_color" default="True" />
+  <xacro:arg name="enable_plate_cam_depth" default="True" />
 
   <!-- Remove the twin servos (arm_shoulder_2, arm_elbow_upper_2); partners carry the doubled effort -->
   <xacro:arg name="merge_dual_servos"         default="False" />
@@ -184,7 +189,11 @@
       head_cam_type="$(arg head_cam_type)"
       enable_lidar="$(arg enable_lidar)" 
       enable_head_cam_color="$(arg enable_head_cam_color)" 
-      enable_head_cam_depth="$(arg enable_head_cam_depth)" 
+      enable_head_cam_depth="$(arg enable_head_cam_depth)"
+      enable_hand_cam_color="$(arg enable_hand_cam_color)"
+      enable_hand_cam_depth="$(arg enable_hand_cam_depth)"
+      enable_plate_cam_color="$(arg enable_plate_cam_color)"
+      enable_plate_cam_depth="$(arg enable_plate_cam_depth)"
     />
   </xacro:if>
 
