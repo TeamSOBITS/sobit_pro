@@ -274,6 +274,7 @@ def launch_gz(context, *args, **kwargs):
                     'tf_prefix': robot_name,
                     'namespace': 'head_camera',
                     'config_file': head_cam_config_file,
+                    'publish_tf': 'false',  # the URDF has the camera frames
                 }.items()
             )
             # registered depth and the colour camera_info under the driver's names
