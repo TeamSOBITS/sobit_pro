@@ -11,6 +11,7 @@ urdf:
   args:
     enable_gz: "True"
     merge_dual_servos: "True"
+    head_cam_type: xtion    # xtion | femtobolt (head_camera frames below are the Xtion's)
 
 base_frame: base_footprint
 odom_frame: odom
@@ -71,7 +72,8 @@ mobile_base:
       joints: [wheel_f_l_drive_joint, wheel_f_r_drive_joint, wheel_b_l_drive_joint, wheel_b_r_drive_joint]
 
 # Topics follow the SOBIT HOME layout. The gz bridge differs in <ns>/scan; the real Xtion driver uses rgb/ and
-# depth_registered/ (relayed as aligned_depth_to_color/). In gz the head depth is registered, in the colour frame.
+# depth_registered/ (relayed as aligned_depth_to_color/). In gz every camera's depth is registered, in the colour frame.
+# head_cam_type:=femtobolt keeps the topics; its frames are head_camera_{color,depth}_optical_frame (camera_head_femtobolt).
 sensors:
   cameras:
     - name: head_camera
