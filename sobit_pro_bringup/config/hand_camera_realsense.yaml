@@ -28,7 +28,7 @@
     enable_infra2: false
     enable_sync: true
 
-    # depth/image_rect_raw in the depth optical frame; aligned_depth_to_color/ on the colour pixel grid
+    # depth/image_raw (the driver's depth/image_raw, remapped by robot.launch.py) in the depth optical frame; aligned_depth_to_color/ on the colour pixel grid
     align_depth:
       enable: true
 

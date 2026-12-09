@@ -115,8 +115,8 @@ sensors:
         fps: 5
       depth:
         frame: hand_camera_depth_optical_frame
-        raw_topic: hand_camera/depth/image_rect_raw
-        compressed_topic: hand_camera/depth/image_rect_raw/compressedDepth
+        raw_topic: hand_camera/depth/image_raw
+        compressed_topic: hand_camera/depth/image_raw/compressedDepth
         info_topic: hand_camera/depth/camera_info
         points_topic: hand_camera/depth/points
         encoding: 16UC1
@@ -138,8 +138,8 @@ sensors:
         fps: 30
       depth:
         frame: plate_top_camera_depth_optical_frame
-        raw_topic: plate_camera/depth/image_rect_raw
-        compressed_topic: plate_camera/depth/image_rect_raw/compressedDepth
+        raw_topic: plate_camera/depth/image_raw
+        compressed_topic: plate_camera/depth/image_raw/compressedDepth
         info_topic: plate_camera/depth/camera_info
         points_topic: plate_camera/depth/points
         encoding: 16UC1

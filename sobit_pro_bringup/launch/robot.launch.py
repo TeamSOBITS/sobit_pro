@@ -20,9 +20,9 @@ def _bool(val):
     return val.lower() in ('true', '1', 'yes')
 
 def sim_depth_float_topic(raw_topic):
-    """Where a simulator publishes its 32FC1 depth (metres): depth/image_raw -> depth/image_float, depth/image_rect_raw
-    -> depth/image_rect_float. sobits_sim_worlds' sim_depth_to_mm republishes it as 16UC1 millimetres on the
-    descriptor's raw topic, the encoding of the real drivers (and the descriptor's)."""
+    """Where a simulator publishes its 32FC1 depth (metres): depth/image_raw -> depth/image_float. sobits_sim_worlds'
+    sim_depth_to_mm republishes it as 16UC1 millimetres on the descriptor's raw topic, the encoding of the real drivers
+    (and the descriptor's)."""
     return raw_topic.replace('_raw', '_float')
 
 
@@ -364,7 +364,11 @@ def launch_gz(context, *args, **kwargs):
                         'pointcloud.enable': depth_on,
                     },
                 ],
-                remappings=[('~/depth/color/points', '~/depth/points')],
+                # The driver's depth names -> the descriptor's (depth/image_raw + image_transport sub-topics), as on
+                # SOBIT HOME and SOBIT LIGHT
+                remappings=[*[(f'~/depth/image_rect_raw{t}', f'~/depth/image_raw{t}')
+                              for t in ('', '/compressed', '/compressedDepth', '/theora', '/zstd')],
+                            ('~/depth/color/points', '~/depth/points')],
                 ros_arguments=['--log-level', 'warn'],
                 emulate_tty=True,
                 output='screen',
@@ -500,9 +504,9 @@ def launch_gz(context, *args, **kwargs):
         for cam, color_on, depth_on, raw_depth, frame in (
             ('head_camera',  enable_head_cam_color,  enable_head_cam_depth,  'depth/image_raw',
              HEAD_CAM_COLOR_FRAMES[head_cam_type]),
-            ('hand_camera',  enable_hand_cam_color,  enable_hand_cam_depth,  'depth/image_rect_raw',
+            ('hand_camera',  enable_hand_cam_color,  enable_hand_cam_depth,  'depth/image_raw',
              'hand_camera_color_optical_frame'),
-            ('plate_camera', enable_plate_cam_color, enable_plate_cam_depth, 'depth/image_rect_raw',
+            ('plate_camera', enable_plate_cam_color, enable_plate_cam_depth, 'depth/image_raw',
              'plate_top_camera_color_optical_frame'),
         ):
             pre = f'/{robot_name}/{cam}/'
@@ -568,8 +572,8 @@ def launch_gz(context, *args, **kwargs):
     sim_cams = [
         # camera,        color flag,             depth flag,             raw depth topic
         ('head_camera',  enable_head_cam_color,  enable_head_cam_depth,  'depth/image_raw'),
-        ('hand_camera',  enable_hand_cam_color,  enable_hand_cam_depth,  'depth/image_rect_raw'),
-        ('plate_camera', enable_plate_cam_color, enable_plate_cam_depth, 'depth/image_rect_raw'),
+        ('hand_camera',  enable_hand_cam_color,  enable_hand_cam_depth,  'depth/image_raw'),
+        ('plate_camera', enable_plate_cam_color, enable_plate_cam_depth, 'depth/image_raw'),
     ]
     # Every simulator renders 32FC1 depth in metres on sim_depth_float_topic; sobits_sim_worlds' sim_depth_to_mm
     # republishes it on the descriptor's raw topic as the real drivers publish it, 16UC1 mm with 0 outside the camera's

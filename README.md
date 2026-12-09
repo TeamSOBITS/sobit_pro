@@ -181,7 +181,7 @@ URDFの`ros2_control`ブロックは`MujocoSystemInterface`に切り替わり（
 
 - MJCFのステアサーボのトルクはURDFのシミュレーション用100倍ではなくXM430-W350のストールトルク（4.1 N m）である．100倍のままではステアの急な指令で台車が転倒した．このトルク制限下ではステアサーボ（USDのゲイン2865 / 286.5）が90°の向き替えで関節限界付近まで行き過ぎ，約2 sで収束するため，進行方向の変更（例：xからy）ではホイールが回り始めるまでGazeboと同様に約2.4 sかかる．向きが揃った後は指令どおりの速度で走行する．
 - `mujoco/ground_truth`（`nav_msgs/Odometry`，フレーム`odom`）：物理エンジンから直接得た自由ボディ（`base_footprint`ではなく`plate_bottom_link`）の位置と速度（ホイールオドメトリ`odom`とは別）．
-- `<cam>/depth/image_raw`（頭部）と`<cam>/depth/image_rect_raw`（ハンド，プレート）は実機のドライバと同じ`16UC1`（ミリメートル）で，フレームはカラーの光学フレームである（1つのMuJoCoカメラがカラーとデプスを描画するため）．MuJoCoは`32FC1`（メートル）を`depth/image_float`・`depth/image_rect_float`に描画し，`sobits_sim_worlds`の`sim_depth_to_mm`が実機のカメラと同様に距離範囲（記述子の`range_m`）外を0として変換して配信する（GazeboとIsaacも同様）．そのため`compressedDepth`は可逆である．`<cam>/depth/camera_info`はカラーのものを中継し，`depth/points`は3台とも`depth_image_proc`で生成する．
+- `<cam>/depth/image_raw`は実機のドライバと同じ`16UC1`（ミリメートル）で，フレームはカラーの光学フレームである（1つのMuJoCoカメラがカラーとデプスを描画するため）．MuJoCoは`32FC1`（メートル）を`depth/image_float`に描画し，`sobits_sim_worlds`の`sim_depth_to_mm`が実機のカメラと同様に距離範囲（記述子の`range_m`）外を0として変換して配信する（GazeboとIsaacも同様）．そのため`compressedDepth`は可逆である．`<cam>/depth/camera_info`はカラーのものを中継し，`depth/points`は3台とも`depth_image_proc`で生成する．
 - MuJoCoとIsaac Simでは，`<cam>/aligned_depth_to_color/image_raw`と`<cam>/aligned_depth_to_color/camera_info`（頭部，ハンド，プレート）を生のデプスとカラーの`camera_info`の中継として配信する．どちらのシミュレータもカラーカメラからデプスを描画するため，生のデプスはすでにカラー画像の画素グリッド上にある．カラー画像の画素でデプスを参照する場合に使うこと．Gazeboも同様に配信する（デプスはカラーに位置合わせ済み）．
 - CameraPluginは全カメラ共通の1つのレート（10 Hz）である．3台とも有効だと描画が律速となりそれぞれ約5 Hz，頭部カメラのみなら約9 Hzとなる．
 - LiDARは実機のHokuyo UST-20LXの値を実機ドライバの設定範囲（±90°）で再現した`mujoco.plugin.lidar`センサで，Gazeboと同じ（721本，0.25°刻み，±1.5708 rad，0.06〜20 m，10 Hz．実機は40 Hz），トピック`scan`，`scan/points`なし．検出なしは`-1`となる．
