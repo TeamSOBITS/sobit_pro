@@ -50,6 +50,10 @@ def generate_launch_description():
         description='Head RGB-D camera model: ' + ' | '.join(HEAD_CAM_TYPES) +
                     '. Selects the URDF camera, the Gazebo sensor and the real driver.')
 
+    arg_head_cam_config_file = DeclareLaunchArgument(
+        'head_cam_config_file', default_value='',
+        description='Real head camera driver parameters YAML. Empty = config/head_camera_<head_cam_type>.yaml')
+
     arg_robot_coords_x = DeclareLaunchArgument('robot_coords_x', default_value='0')
     arg_robot_coords_y = DeclareLaunchArgument('robot_coords_y', default_value='0')
     arg_robot_coords_z = DeclareLaunchArgument('robot_coords_z', default_value='0')
@@ -92,6 +96,7 @@ def generate_launch_description():
     return LaunchDescription([
         arg_robot_name,
         arg_head_camera,
+        arg_head_cam_config_file,
         arg_robot_coords_x,
         arg_robot_coords_y,
         arg_robot_coords_z,
@@ -121,6 +126,7 @@ def generate_launch_description():
 def launch_gz(context, *args, **kwargs):
     robot_name = LaunchConfiguration('robot_name').perform(context)
     head_cam_type = LaunchConfiguration('head_cam_type').perform(context).strip().lower()
+    head_cam_config_file = LaunchConfiguration('head_cam_config_file').perform(context)
 
     robot_coords_x = LaunchConfiguration('robot_coords_x').perform(context)
     robot_coords_y = LaunchConfiguration('robot_coords_y').perform(context)
@@ -248,7 +254,10 @@ def launch_gz(context, *args, **kwargs):
             }.items()
         )
 
-        if (head_cam_type == "xtion"):
+        if not head_cam_config_file:
+            head_cam_config_file = os.path.join(get_package_share_directory('sobit_pro_bringup'), 'config',
+                                                f'head_camera_{head_cam_type}.yaml')
+        if head_cam_type == 'xtion':
             camera_node = IncludeLaunchDescription(
                 PythonLaunchDescriptionSource([
                     PathJoinSubstitution([os.path.join(
@@ -260,24 +269,46 @@ def launch_gz(context, *args, **kwargs):
                 launch_arguments={
                     'tf_prefix': robot_name,
                     'namespace': 'head_camera',
+                    'config_file': head_cam_config_file,
                 }.items()
             )
-            # The Xtion registers depth onto the colour image itself (depth_registration): name it as the
-            # RealSense driver names aligned depth, for consumers that look depth up at a colour pixel.
-            xtion_aligned_depth_relays = [Node(
-                package='topic_tools',
-                executable='relay',
-                name=f'head_camera_aligned_depth_{what}_relay',
-                namespace=robot_name,
-                parameters=[{
-                    'input_topic':  f'/{robot_name}/head_camera/{src}',
-                    'output_topic': f'/{robot_name}/head_camera/aligned_depth_to_color/{dst}',
-                }],
-                output='log',
-            ) for what, src, dst in (('image', 'depth_registered/image_raw', 'image_raw'),
-                                     ('info', 'rgb/camera_info', 'camera_info'))]
-        else:
-            camera_node = None
+            # registered depth and the colour camera_info under the driver's names
+            aligned_depth_sources = ('depth_registered/image_raw', 'rgb/camera_info')
+        elif head_cam_type == 'femtobolt':
+            # Orbbec Femto Bolt. A plain Node instead of femto_bolt.launch.py (no config file, own namespace), on the
+            # descriptor's topics: color/, depth/ (registered to colour), depth/points; frame ids from the URDF.
+            camera_node = Node(
+                package='orbbec_camera',
+                executable='orbbec_camera_node',
+                name='head_camera',
+                namespace=f'{robot_name}/head_camera',
+                parameters=[
+                    head_cam_config_file,
+                    {
+                        'camera_name': 'head_camera',
+                        **{f'{stream}_optical_frame_id': f'{tf_prefix}head_camera_{stream}_optical_frame'
+                           for stream in ('color', 'depth', 'ir')},
+                        'enable_color': enable_head_cam_color == 'True',
+                        'enable_depth': enable_head_cam_depth == 'True',
+                        'enable_point_cloud': enable_head_cam_depth == 'True',
+                    },
+                ],
+                output='screen',
+            )
+            aligned_depth_sources = ('depth/image_raw', 'color/camera_info')
+        # The driver registers depth onto the colour image itself (depth_registration): name it as the RealSense
+        # driver names aligned depth, for consumers that look depth up at a colour pixel.
+        head_cam_aligned_depth_relays = [Node(
+            package='topic_tools',
+            executable='relay',
+            name=f'head_camera_aligned_depth_{what}_relay',
+            namespace=robot_name,
+            parameters=[{
+                'input_topic':  f'/{robot_name}/head_camera/{src}',
+                'output_topic': f'/{robot_name}/head_camera/aligned_depth_to_color/{dst}',
+            }],
+            output='log',
+        ) for what, src, dst in zip(('image', 'info'), aligned_depth_sources, ('image_raw', 'camera_info'))]
 
     joint_state_broadcaster = Node(
         package='controller_manager',
@@ -687,9 +718,8 @@ def launch_gz(context, *args, **kwargs):
                 )
             ),
             *([urg_node] if enable_lidar == 'True' else []),
-            *([camera_node] if camera_node and 'True' in (enable_head_cam_color, enable_head_cam_depth) else []),
-            *(xtion_aligned_depth_relays if head_cam_type == 'xtion' and camera_node
-              and 'True' == enable_head_cam_color == enable_head_cam_depth else []),
+            *([camera_node] if 'True' in (enable_head_cam_color, enable_head_cam_depth) else []),
+            *(head_cam_aligned_depth_relays if 'True' == enable_head_cam_color == enable_head_cam_depth else []),
         ]
 
     else:

@@ -36,6 +36,11 @@ def module_arguments(sim):
             'mujoco_plugins_config', default_value='',
             description="mujoco_ros2_control plugins YAML ('' = sobit_pro_bringup/config/mujoco_plugins.yaml)"))
     if sim == 'real':
-        args.append(DeclareLaunchArgument('use_serial_urg', default_value='false',
-                                          description='Real: URG lidar over serial (mobile base only)'))
+        args += [
+            DeclareLaunchArgument('use_serial_urg', default_value='false',
+                                  description='Real: URG lidar over serial (mobile base only)'),
+            DeclareLaunchArgument('head_cam_config_file', default_value='',
+                                  description='Real: head camera driver parameters YAML '
+                                              "('' = sobit_pro_bringup/config/head_camera_<head_cam_type>.yaml)"),
+        ]
     return args

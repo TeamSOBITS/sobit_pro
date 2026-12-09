@@ -54,6 +54,12 @@ def generate_launch_description():
     tf_prefix = LaunchConfiguration(tf_prefix_param_name)
     tf_prefix_launch_arg = DeclareLaunchArgument(tf_prefix_param_name, default_value='sobit_pro')
 
+    config_file = LaunchConfiguration('config_file')
+    config_file_launch_arg = DeclareLaunchArgument(
+        'config_file',
+        default_value=os.path.join(get_package_share_directory('sobit_pro_bringup'), 'config', 'head_camera_xtion.yaml'),
+        description='OpenNI2Driver parameters YAML (the frame ids are set here)')
+
     container = launch_ros.actions.ComposableNodeContainer(
             name='container',
             namespace=[tf_prefix, "/", namespace],
@@ -66,8 +72,7 @@ def generate_launch_description():
                     plugin='openni2_wrapper::OpenNI2Driver',
                     name='driver',
                     namespace=[tf_prefix, "/", namespace],
-                    parameters=[{'depth_registration': True},
-                                {'use_device_time': True},
+                    parameters=[config_file,
                                 {'rgb_frame_id': [tf_prefix, "/", namespace,"_rgb_optical_frame"]},
                                 {'depth_frame_id': [tf_prefix, "/", namespace,"_depth_optical_frame"]},
                                 {'ir_frame_id': [tf_prefix, "/", namespace,"_ir_optical_frame"]},],
@@ -98,6 +103,7 @@ def generate_launch_description():
     return launch.LaunchDescription([
         namespace_launch_arg,
         tf_prefix_launch_arg,
+        config_file_launch_arg,
         container,
         tfs,
     ])

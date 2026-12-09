@@ -21,9 +21,9 @@
   <exec_depend>mujoco_3d_lidar</exec_depend>
   <exec_depend>depth_image_proc</exec_depend>
   <exec_depend>topic_tools</exec_depend>
-  <!-- Real head camera drivers per head_cam_type (xacro + robot.launch.py): xtion. femtobolt
-       has no driver dependency yet. -->
+  <!-- Real head camera drivers per head_cam_type (xacro + robot.launch.py): xtion, femtobolt -->
   <exec_depend>openni2_camera</exec_depend>
+  <exec_depend>orbbec_camera</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
