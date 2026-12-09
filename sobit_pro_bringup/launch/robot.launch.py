@@ -34,8 +34,12 @@ def _mujoco_plugin_params(path, robot_name, cameras_on, enable_lidar, frame_pref
     return params
 
 
-# Head camera models: one sobit_pro_description/urdf/sensor/camera_head_<type>.urdf.xacro each
-HEAD_CAM_TYPES = ('xtion',)
+# Head camera models (one sobit_pro_description/urdf/sensor/camera_head_<type>.urdf.xacro each) and the URDF
+# colour optical frame their colour and registered depth images carry
+HEAD_CAM_COLOR_FRAMES = {
+    'xtion': 'head_camera_rgb_optical_frame',
+}
+HEAD_CAM_TYPES = tuple(HEAD_CAM_COLOR_FRAMES)
 
 
 def generate_launch_description():
@@ -398,7 +402,7 @@ def launch_gz(context, *args, **kwargs):
             output='screen'
         )
 
-        # Head camera (registered Xtion): the descriptor's topics, stamped with the colour optical frame
+        # Head camera (registered depth): the descriptor's topics, stamped with the model's colour optical frame
         hc = f'/{robot_name}/head_camera/'
         gz_head_cam_topics = [(gz, ros, kind) for on, gz, ros, kind in (
             (enable_head_cam_color, 'color',            'color/image_raw',   'Image'),
@@ -415,7 +419,7 @@ def launch_gz(context, *args, **kwargs):
             remappings=[(hc + gz, hc + ros) for gz, ros, _ in gz_head_cam_topics],
             parameters=[{
                 'use_sim_time': True,
-                'override_frame_id': f'{tf_prefix}head_camera_rgb_optical_frame',
+                'override_frame_id': tf_prefix + HEAD_CAM_COLOR_FRAMES[head_cam_type],
                 **{f'qos_overrides.{hc}{ros}.publisher.reliability': 'best_effort' for _, ros, _ in gz_head_cam_topics},
                 **{f'qos_overrides.{hc}{ros}.publisher.depth': 1 for _, ros, _ in gz_head_cam_topics},
             }],

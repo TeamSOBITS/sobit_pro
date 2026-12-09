@@ -180,7 +180,8 @@
   <!-- Add Gazebo plugins -->
   <xacro:if value="${gz_on}">
     <xacro:include filename="$(find sobit_pro_description)/urdf/gazebo.urdf.xacro" />
-    <xacro:gazebo_sensors robot_name="$(arg robot_name)" 
+    <xacro:gazebo_sensors robot_name="$(arg robot_name)"
+      head_cam_type="$(arg head_cam_type)"
       enable_lidar="$(arg enable_lidar)" 
       enable_head_cam_color="$(arg enable_head_cam_color)" 
       enable_head_cam_depth="$(arg enable_head_cam_depth)" 

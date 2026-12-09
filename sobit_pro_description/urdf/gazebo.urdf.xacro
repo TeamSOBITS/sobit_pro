@@ -1,28 +1,35 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- SOBIT PRO (Gazebo) -->
 <robot name="sobit_pro_gazebo" xmlns:xacro="http://ros.org/wiki/xacro">
-  <xacro:macro name="gazebo_sensors" params="robot_name enable_head_cam_color:=True enable_head_cam_depth:=True enable_lidar:=True">
+  <xacro:macro name="gazebo_sensors" params="robot_name head_cam_type:=xtion enable_head_cam_color:=True enable_head_cam_depth:=True enable_lidar:=True">
 
-    <!-- Head camera = ASUS Xtion with depth_registration: colour and depth from one pose and FOV (58 deg, as in
-         Isaac Sim), so depth is on the colour pixel grid. depth/image keeps its camera_info off the colour one. -->
+    <!-- Head camera per head_cam_type (camera_head_<type>.urdf.xacro), as the real driver runs it: depth registered
+         to colour, so colour and depth come from one pose, FOV and pixel grid (as in Isaac Sim and MuJoCo).
+         frame: the colour optical frame; hfov [rad]; depth_range [m]: the working range, nothing nearer or farther.
+         xtion: ASUS Xtion PRO LIVE, 58 deg, 0.8-3.5 m. -->
+    <xacro:property name="head_cam" value="${dict(
+      xtion=dict(frame='head_camera_rgb_optical_frame', width=640, height=480, fps=30, hfov=1.01229,
+                 depth_range=(0.8, 3.5)),
+    )[head_cam_type]}" />
+
     <!-- Sensor - Head Camera (Color) -->
     <xacro:if value="${enable_head_cam_color}">
-      <gazebo reference="head_camera_rgb_optical_frame">
+      <gazebo reference="${head_cam['frame']}">
         <sensor name="head_camera_color" type="camera">
           <pose>0.0 0.0 0.0 ${M_PI/2} -${M_PI/2} 0.0</pose>
-          
-          <gz_frame_id>${robot_name}/head_camera_rgb_optical_frame</gz_frame_id>
+
+          <gz_frame_id>${robot_name}/${head_cam['frame']}</gz_frame_id>
           <topic>${robot_name}/head_camera/color</topic>
 
           <always_on>1</always_on>
-          <visualize>true</visualize>
-          <update_rate>30</update_rate>
+          <visualize>false</visualize>
+          <update_rate>${head_cam['fps']}</update_rate>
 
           <camera name="head_camera_color">
-            <horizontal_fov>1.01229</horizontal_fov>
+            <horizontal_fov>${head_cam['hfov']}</horizontal_fov>
             <image>
-              <width>640</width>
-              <height>480</height>
+              <width>${head_cam['width']}</width>
+              <height>${head_cam['height']}</height>
               <format>RGB_INT8</format>
             </image>
             <clip>
@@ -34,29 +41,30 @@
       </gazebo>
     </xacro:if>
 
-    <!-- Sensor - Head Camera (Depth) -->
+    <!-- Sensor - Head Camera (Depth): registered, so the colour camera's pose, FOV and size; depth/image keeps its
+         camera_info off the colour one -->
     <xacro:if value="${enable_head_cam_depth}">
-      <gazebo reference="head_camera_rgb_optical_frame">
+      <gazebo reference="${head_cam['frame']}">
         <sensor name="head_camera_depth" type="depth">
           <pose>0.0 0.0 0.0 ${M_PI/2} -${M_PI/2} 0.0</pose>
 
-          <gz_frame_id>${robot_name}/head_camera_rgb_optical_frame</gz_frame_id>
+          <gz_frame_id>${robot_name}/${head_cam['frame']}</gz_frame_id>
           <topic>${robot_name}/head_camera/depth/image</topic>
 
           <always_on>1</always_on>
-          <visualize>true</visualize>
-          <update_rate>30</update_rate>
+          <visualize>false</visualize>
+          <update_rate>${head_cam['fps']}</update_rate>
 
           <camera name="head_camera_depth">
-            <horizontal_fov>1.01229</horizontal_fov>
+            <horizontal_fov>${head_cam['hfov']}</horizontal_fov>
             <image>
-              <width>640</width>
-              <height>480</height>
+              <width>${head_cam['width']}</width>
+              <height>${head_cam['height']}</height>
             </image>
-            <!-- the Xtion's working range (descriptor range_m): nothing nearer or farther, as on the real one -->
+            <!-- the camera's working range (descriptor range_m): nothing nearer or farther, as on the real one -->
             <clip>
-              <near>0.8</near>
-              <far>3.5</far>
+              <near>${head_cam['depth_range'][0]}</near>
+              <far>${head_cam['depth_range'][1]}</far>
             </clip>
           </camera>
         </sensor>
