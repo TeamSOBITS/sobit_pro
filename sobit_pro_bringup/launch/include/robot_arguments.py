@@ -9,6 +9,7 @@ ROBOT_NAME = 'sobit_pro'
 ENABLE_TF_PREFIX = 'true'
 ROBOT_COORDS_Z = '0.01'  # spawned just above the floor
 EMPTY_WORLD = ('sobit_pro_description', 'worlds/empty_w_physics.sdf')  # its 4 ms physics step
+HEAD_CAM_TYPES = ['xtion', 'femtobolt']  # robot.launch.py HEAD_CAM_TYPES
 
 
 def module_arguments(sim):
@@ -24,17 +25,21 @@ def module_arguments(sim):
         DeclareLaunchArgument('enable_lidar', default_value='true', description='Sensor: lidar'),
     ]
     if sim in ('gz', 'real'):  # Isaac uses the camera of the robot USD
-        args.append(DeclareLaunchArgument('head_cam_type', default_value='xtion',
-                                          description='Head camera model: xtion | azure_kinect | femtobolt'))
-    if sim in ('isaac', 'mujoco'):  # the robot USD / MJCF has the hand and top-plate cameras too
-        args += [DeclareLaunchArgument(f'enable_{cam}_cam_{stream}', default_value='true',
-                                       description=f'Sensor: {cam} camera {stream} stream')
-                 for cam in ('hand', 'plate') for stream in ('color', 'depth')]
+        args.append(DeclareLaunchArgument('head_cam_type', default_value='xtion', choices=HEAD_CAM_TYPES,
+                                          description='Head camera model: ' + ' | '.join(HEAD_CAM_TYPES)))
+    args += [DeclareLaunchArgument(f'enable_{cam}_cam_{stream}', default_value='true',
+                                   description=f'Sensor: {cam} camera {stream} stream')
+             for cam in ('hand', 'plate') for stream in ('color', 'depth')]
     if sim == 'mujoco':
         args.append(DeclareLaunchArgument(
             'mujoco_plugins_config', default_value='',
             description="mujoco_ros2_control plugins YAML ('' = sobit_pro_bringup/config/mujoco_plugins.yaml)"))
     if sim == 'real':
-        args.append(DeclareLaunchArgument('use_serial_urg', default_value='false',
-                                          description='Real: URG lidar over serial (mobile base only)'))
+        args += [
+            DeclareLaunchArgument('use_serial_urg', default_value='false',
+                                  description='Real: URG lidar over serial (mobile base only)'),
+            DeclareLaunchArgument('head_cam_config_file', default_value='',
+                                  description='Real: head camera driver parameters YAML '
+                                              "('' = sobit_pro_bringup/config/head_camera_<head_cam_type>.yaml)"),
+        ]
     return args

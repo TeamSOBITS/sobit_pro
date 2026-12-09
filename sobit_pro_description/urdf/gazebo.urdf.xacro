@@ -1,30 +1,35 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- SOBIT PRO (Gazebo) -->
 <robot name="sobit_pro_gazebo" xmlns:xacro="http://ros.org/wiki/xacro">
-  <xacro:macro name="gazebo_sensors" params="robot_name enable_head_cam_color:=True enable_head_cam_depth:=True enable_lidar:=True">
+  <!-- RGB-D camera with depth registered to colour: a colour and a depth sensor at the colour optical frame with
+       one FOV and pixel grid, so depth is on the colour pixel grid (as in Isaac Sim and MuJoCo and as the real head
+       drivers run). gz topics <robot_name>/<cam>/color (+ camera_info) and <cam>/depth/image (+ depth/camera_info:
+       own subtree so the depth sensor keeps its camera_info off the colour one); robot.launch.py bridges them under
+       the descriptor's names. depth_range [m]: the working range, nothing nearer or farther (clip). -->
+  <xacro:macro name="registered_rgbd_camera"
+               params="robot_name cam frame width height fps hfov depth_range enable_color:=True enable_depth:=True">
+    <xacro:if value="${enable_color}">
+      <gazebo reference="${frame}">
+        <sensor name="${cam}_color" type="camera">
+          <!-- optical frame (z forward, y down) to the gz camera (x forward, z up) -->
+          <pose>0.0 0.0 0.0 ${M_PI/2} -${M_PI/2} 0.0</pose>
 
-    <!-- Sensor - Head Camera (Color) -->
-    <xacro:if value="${enable_head_cam_color}">
-      <gazebo reference="head_camera_link">
-        <sensor name="head_camera_color" type="camera">
-          <pose>0.0 0.0 ${0.0175/2} ${M_PI/2} -${M_PI/2} 0.0</pose>
-          
-          <gz_frame_id>${robot_name}/head_camera_link</gz_frame_id>
-          <topic>${robot_name}/head_camera/color</topic>
+          <gz_frame_id>${robot_name}/${frame}</gz_frame_id>
+          <topic>${robot_name}/${cam}/color</topic>
 
           <always_on>1</always_on>
-          <visualize>true</visualize>
-          <update_rate>1</update_rate>
+          <visualize>false</visualize>
+          <update_rate>${fps}</update_rate>
 
-          <camera name="head_camera_color">
-            <horizontal_fov>1.21126</horizontal_fov>
+          <camera name="${cam}_color">
+            <horizontal_fov>${hfov}</horizontal_fov>
             <image>
-              <width>640</width>
-              <height>480</height>
+              <width>${width}</width>
+              <height>${height}</height>
               <format>RGB_INT8</format>
             </image>
             <clip>
-              <near>0.1</near>
+              <near>${min(0.1, depth_range[0])}</near>
               <far>10</far>
             </clip>
           </camera>
@@ -32,33 +37,64 @@
       </gazebo>
     </xacro:if>
 
-    <!-- Sensor - Head Camera (Depth) -->
-    <xacro:if value="${enable_head_cam_depth}">
-      <gazebo reference="head_camera_link">
-        <sensor name="head_camera_depth" type="depth">
-          <pose>0.0 0.0 ${0.0175/2} ${M_PI/2} -${M_PI/2} 0.0</pose>
+    <xacro:if value="${enable_depth}">
+      <gazebo reference="${frame}">
+        <sensor name="${cam}_depth" type="depth">
+          <pose>0.0 0.0 0.0 ${M_PI/2} -${M_PI/2} 0.0</pose>
 
-          <gz_frame_id>${robot_name}/head_camera_link</gz_frame_id>
-          <topic>${robot_name}/head_camera/depth</topic>
+          <gz_frame_id>${robot_name}/${frame}</gz_frame_id>
+          <topic>${robot_name}/${cam}/depth/image</topic>
 
           <always_on>1</always_on>
-          <visualize>true</visualize>
-          <update_rate>1</update_rate>
+          <visualize>false</visualize>
+          <update_rate>${fps}</update_rate>
 
-          <camera name="head_camera_depth">
-            <horizontal_fov>1.48702</horizontal_fov>
+          <camera name="${cam}_depth">
+            <horizontal_fov>${hfov}</horizontal_fov>
             <image>
-              <width>640</width>
-              <height>480</height>
+              <width>${width}</width>
+              <height>${height}</height>
             </image>
             <clip>
-              <near>0.1</near>
-              <far>10</far>
+              <near>${depth_range[0]}</near>
+              <far>${depth_range[1]}</far>
             </clip>
           </camera>
         </sensor>
       </gazebo>
     </xacro:if>
+  </xacro:macro>
+
+  <xacro:macro name="gazebo_sensors" params="robot_name head_cam_type:=xtion enable_head_cam_color:=True enable_head_cam_depth:=True
+                                             enable_hand_cam_color:=True enable_hand_cam_depth:=True
+                                             enable_plate_cam_color:=True enable_plate_cam_depth:=True enable_lidar:=True">
+
+    <!-- Head camera per head_cam_type (camera_head_<type>.urdf.xacro), as the real driver runs it (registered depth).
+         frame: the colour optical frame; hfov [rad]; depth_range [m] (descriptor range_m).
+         xtion: ASUS Xtion PRO LIVE, 58 deg, 0.8-3.5 m.
+         femtobolt: Orbbec Femto Bolt as femto_bolt.launch.py runs it (colour 1280x720 at 30 fps, 80 deg) with
+         depth_registration, NFOV unbinned depth range 0.5-3.86 m. Not modelled: the registered image is empty where
+         the 75x65 deg depth FOV does not cover the colour one (its left and right edges). -->
+    <xacro:property name="head_cam" value="${dict(
+      xtion=dict(frame='head_camera_rgb_optical_frame', width=640, height=480, fps=30, hfov=1.01229,
+                 depth_range=(0.8, 3.5)),
+      femtobolt=dict(frame='head_camera_color_optical_frame', width=1280, height=720, fps=30, hfov=1.39626,
+                     depth_range=(0.5, 3.86)),
+    )[head_cam_type]}" />
+    <xacro:registered_rgbd_camera robot_name="${robot_name}" cam="head_camera" frame="${head_cam['frame']}"
+      width="${head_cam['width']}" height="${head_cam['height']}" fps="${head_cam['fps']}" hfov="${head_cam['hfov']}"
+      depth_range="${head_cam['depth_range']}"
+      enable_color="${enable_head_cam_color}" enable_depth="${enable_head_cam_depth}" />
+
+    <!-- Hand camera: RealSense D405 as the descriptor (and Isaac) run it, 848x480 at 5 fps, 87 deg, 0.07-0.5 m -->
+    <xacro:registered_rgbd_camera robot_name="${robot_name}" cam="hand_camera" frame="hand_camera_color_optical_frame"
+      width="848" height="480" fps="5" hfov="1.51844" depth_range="${(0.07, 0.5)}"
+      enable_color="${enable_hand_cam_color}" enable_depth="${enable_hand_cam_depth}" />
+
+    <!-- Top-plate camera: RealSense D415, 640x480 at 30 fps, 65 deg (datasheet, as Isaac), 0.3-10 m -->
+    <xacro:registered_rgbd_camera robot_name="${robot_name}" cam="plate_camera" frame="plate_top_camera_color_optical_frame"
+      width="640" height="480" fps="30" hfov="1.13446" depth_range="${(0.3, 10.0)}"
+      enable_color="${enable_plate_cam_color}" enable_depth="${enable_plate_cam_depth}" />
 
     <!-- Sensor - LiDAR: the values of the real one (Hokuyo UST-20LX: 0.25 deg steps, 0.06-20 m) over the +-90 deg
          the real driver is set to (sobit_pro_bringup/config/*_urg_node_params.yaml: angle_min/max +-1.57).

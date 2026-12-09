@@ -15,8 +15,8 @@ CTRL_TYPES = {
     ('group', 'position'): 'position_controllers/JointGroupPositionController',
     ('group', 'velocity'): 'velocity_controllers/JointGroupVelocityController',
 }
-# gz models only the head camera and the lidar; the hand and plate cameras are real/Isaac only.
-GZ_CAMERAS = {'head_camera'}
+# gz models every camera (depth registered to colour) and the lidar.
+GZ_CAMERAS = {'head_camera', 'hand_camera', 'plate_camera'}
 
 try:
     import sobits_robot_descriptor as srd
@@ -124,10 +124,11 @@ def test_controllers_match_descriptor(desc):
 
 def test_gz_sensors_match_descriptor(desc, urdf):
     ns = desc.namespace
-    # The bridge keeps the gz names (<ns>/<cam>/color|depth, <ns>/scan); the descriptor renames them.
+    # The bridge keeps the gz names (<ns>/<cam>/color|depth/image, <ns>/scan); the descriptor renames them. Depth is
+    # registered to colour, so both sensors sit on the colour optical frame.
     color = {f'{ns}/{c.color.raw_topic.rsplit("/", 1)[0]}': c.color.frame
              for c in desc.cameras if c.name in GZ_CAMERAS}
-    depth = {f'{ns}/{c.depth.raw_topic.rsplit("/", 1)[0]}': c.depth.frame
+    depth = {f'{ns}/{c.name}/depth/image': c.color.frame
              for c in desc.cameras if c.name in GZ_CAMERAS}
     scans = {f'{ns}/{lidar.scan_topic}': lidar.frame for lidar in desc.lidars}
     # The urg_node mount adds a second gz lidar on the same frame, <ns>/lidar/scan (not bridged).
@@ -140,11 +141,9 @@ def test_gz_sensors_match_descriptor(desc, urdf):
         assert frame in links, f'{s.get("name")}: gz_frame_id {frame} is not a link'
         kind = s.get('type')
         if kind == 'camera':
-            assert topic in color, f'{s.get("name")}: {topic}'
-            assert frame == next(c.frame for c in desc.cameras if c.name in GZ_CAMERAS), topic
+            assert color.get(topic) == frame, f'{s.get("name")}: {topic} / {frame}'
         elif kind == 'depth':
-            assert topic in depth, f'{s.get("name")}: {topic}'
-            assert frame == next(c.frame for c in desc.cameras if c.name in GZ_CAMERAS), topic
+            assert depth.get(topic) == frame, f'{s.get("name")}: {topic} / {frame}'
         elif kind == 'gpu_lidar':
             known = {**extra_scans, **scans}
             assert known.get(topic) == frame, f'{s.get("name")}: {topic} / {frame}'

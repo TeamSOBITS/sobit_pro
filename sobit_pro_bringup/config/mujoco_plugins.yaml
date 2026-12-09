@@ -18,9 +18,8 @@
           info_topic: hand_camera/color/camera_info
           image_topic: hand_camera/color/image_raw
           depth_topic: hand_camera/depth/image_rect_raw
-        # The URDF has no optical frame for the D415 on the top plate; the descriptor names its link
         plate_camera:
-          frame_name: plate_top_camera_link
+          frame_name: plate_top_camera_color_optical_frame
           info_topic: plate_camera/color/camera_info
           image_topic: plate_camera/color/image_raw
           depth_topic: plate_camera/depth/image_rect_raw

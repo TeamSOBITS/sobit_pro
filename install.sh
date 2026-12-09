@@ -11,9 +11,9 @@ cd ..
 ros_packages=(
     "sobits_interfaces"
     "dynamixel_hardware"
+    "orbbecsdk_ros2" \
     "realsense_ros" \
     "urg_node" \
-    # "azure_kinect_ros_driver" \ # TODO
     "sobits_sim_worlds"
 )
 

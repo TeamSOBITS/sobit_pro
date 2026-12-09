@@ -27,6 +27,7 @@
     <li>
     　<a href="#実行操作方法">実行・操作方法</a>
       <ul>
+        <li><a href="#頭部カメラの切り替え"> 頭部カメラの切り替え</a></li>
         <li><a href="#シミュレータの実行方法"> シミュレータの実行方法</a></li>
         <li><a href="#mujocoでの実行方法"> MuJoCoでの実行方法</a></li>
         <li><a href="#移動機構のみを使用する場合">移動機構のみを使用する場合</a></li>
@@ -132,6 +133,21 @@ ros2 launch sobit_pro_bringup real_minimal.launch.py head_cam_type:=xtion enable
 ```
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
+### 頭部カメラの切り替え
+
+頭部カメラは`head_cam_type`で選ぶ（Gazeboと実機．IsaacのUSDとMuJoCoのMJCFはXtionを持つ）．機種ごとに[camera_head_&lt;head_cam_type&gt;.urdf.xacro](sobit_pro_description/urdf/sensor/)があり，同じ`camera_head`マクロを定義する．`head_cam_type`はURDFのカメラ，Gazeboのセンサ（解像度，画角，距離範囲）と実機のドライバを切り替える．トピックは機種によらず`head_camera/color/`，`head_camera/depth/`（カラーに位置合わせ済み），`head_camera/depth/points`，`head_camera/aligned_depth_to_color/`である．フレームは各機種のURDFのカラー光学フレーム．
+
+| `head_cam_type` | カメラ | カラー光学フレーム | Gazebo |
+| --- | --- | --- | --- |
+| `xtion`（デフォルト） | ASUS Xtion PRO LIVE | `head_camera_rgb_optical_frame` | 640x480，58°，0.8〜3.5 m |
+| `femtobolt` | Orbbec Femto Bolt | `head_camera_color_optical_frame` | 1280x720，80°，0.5〜3.86 m |
+
+実機のドライバのパラメータは`head_cam_config_file`で変更できる（空なら[config/head_camera_&lt;head_cam_type&gt;.yaml](sobit_pro_bringup/config/)）．ハンド（D405）とプレート上（D415）のRealSenseは`enable_hand_cam_*`，`enable_plate_cam_*`に従い，全シミュレータと実機で同じトピック（`hand_camera/`，`plate_camera/`）を配信する．
+```sh
+ros2 launch sobit_pro_bringup sim_minimal.launch.py head_cam_type:=femtobolt
+```
+<p align="right">(<a href="#readme-top">上に戻る</a>)</p>
+
 ### シミュレータの実行方法
 [sim_minimal.launch.py](sobit_pro_bringup/launch/sim_minimal.launch.py)でGazebo Harmonic（`simulator:=gz`，デフォルト），Isaac Sim（`simulator:=isaac`）またはMuJoCo（`simulator:=mujoco`，[MuJoCoでの実行方法](#mujocoでの実行方法)を参照）を起動する．全SOBITSロボット共通の引数（`world_model`，`world_closed`，出現位置，`headless`，`enable_viz`など）は`sobits_sim_worlds.sim_launch`で定義され，SOBIT HOMEやSOBIT LIGHTと同じである（`--show-args`で一覧を確認できる）．
 ```sh
@@ -165,7 +181,8 @@ URDFの`ros2_control`ブロックは`MujocoSystemInterface`に切り替わり（
 
 - MJCFのステアサーボのトルクはURDFのシミュレーション用100倍ではなくXM430-W350のストールトルク（4.1 N m）である．100倍のままではステアの急な指令で台車が転倒した．このトルク制限下ではステアサーボ（USDのゲイン2865 / 286.5）が90°の向き替えで関節限界付近まで行き過ぎ，約2 sで収束するため，進行方向の変更（例：xからy）ではホイールが回り始めるまでGazeboと同様に約2.4 sかかる．向きが揃った後は指令どおりの速度で走行する．
 - `mujoco/ground_truth`（`nav_msgs/Odometry`，フレーム`odom`）：物理エンジンから直接得た自由ボディ（`base_footprint`ではなく`plate_bottom_link`）の位置と速度（ホイールオドメトリ`odom`とは別）．
-- `<cam>/depth/image_raw`（頭部）と`<cam>/depth/image_rect_raw`（ハンド，プレート）は`32FC1`（メートル）で，フレームはカラーの光学フレームである（1つのMuJoCoカメラがカラーとデプスを描画するため）．`<cam>/depth/camera_info`はカラーのものを中継し，`depth/points`は頭部とハンドのカメラについて`depth_image_proc`で生成する．プレート上のカメラはURDFに光学フレームがない（画像のフレームはIsaacと同じく`plate_top_camera_link`）ため，点群は生成しない．
+- `<cam>/depth/image_raw`（頭部）と`<cam>/depth/image_rect_raw`（ハンド，プレート）は`32FC1`（メートル）で，フレームはカラーの光学フレームである（1つのMuJoCoカメラがカラーとデプスを描画するため）．`<cam>/depth/camera_info`はカラーのものを中継し，`depth/points`は3台とも`depth_image_proc`で生成する．
+- MuJoCoとIsaac Simでは，`<cam>/aligned_depth_to_color/image_raw`と`<cam>/aligned_depth_to_color/camera_info`（頭部，ハンド，プレート）を生のデプスとカラーの`camera_info`の中継として配信する．どちらのシミュレータもカラーカメラからデプスを描画するため，生のデプスはすでにカラー画像の画素グリッド上にある．カラー画像の画素でデプスを参照する場合に使うこと．Gazeboも同様に配信する（デプスはカラーに位置合わせ済み）．
 - CameraPluginは全カメラ共通の1つのレート（10 Hz）である．3台とも有効だと描画が律速となりそれぞれ約5 Hz，頭部カメラのみなら約9 Hzとなる．
 - LiDARは実機のHokuyo UST-20LXの値を実機ドライバの設定範囲（±90°）で再現した`mujoco.plugin.lidar`センサで，Gazeboと同じ（721本，0.25°刻み，±1.5708 rad，0.06〜20 m，10 Hz．実機は40 Hz），トピック`scan`，`scan/points`なし．検出なしは`-1`となる．
 - 指のmimicジョイントはMJCFの等式拘束で`hand_joint`に従う．状態のみ登録しているため，起動時の`Unable to find the actuator 'hand_*'`の警告は想定どおりである．
@@ -422,7 +439,7 @@ TBD
 | 重量 | 16[kg] |
 | リモートコントローラ | PS3/PS4 |
 | LiDAR | UST-20LX |
-| RGB-D | Azure Kinect DK (頭部)，RealSense D405 (アーム) |
+| RGB-D | ASUS Xtion PRO LIVE / Orbbec Femto Bolt (頭部)，RealSense D405 (アーム)，RealSense D415 (プレート上) |
 | IMU | LSM6DSMUS |
 | スピーカー | モノラルスピーカー |
 | マイク | コンデンサーマイク |

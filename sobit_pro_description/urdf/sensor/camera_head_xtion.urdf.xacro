@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" ?>
+<!-- Head camera: ASUS Xtion PRO LIVE (head_cam_type:=xtion). Every camera_head_<type>.urdf.xacro defines the
+     camera_head macro with the same parameters; sobit_pro_robot.urdf.xacro includes the one of head_cam_type. -->
 <robot name="sobit_pro"
        xmlns:xacro="http://ros.org/wiki/xacro">
+  <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/xtion.urdf.xacro" />
 
-  <xacro:macro name="xtion_fixed" params="prefix parent">
+  <xacro:macro name="camera_head" params="prefix parent">
 
     <joint name="${prefix}_joint" type="fixed">
       <parent link="${parent}" />
@@ -12,14 +15,7 @@
 
     <link name="${prefix}_base"/>
 
-
-    <!-- <xacro:azure_kinect parent="${prefix}_base" tf_prefix="${prefix}_" add_cover="false">
-      <origin xyz="0.0 0 0.0" rpy="0 0 0"/>
-    </xacro:azure_kinect> -->
-
     <xacro:sensor_asus_xtion_pro prefix="${prefix}" parent="${prefix}_base" />
-      <!-- <origin xyz="0.0 0 0.0" rpy="0 0 0"/>
-    </xacro:sensor_asus_xtion_pro> -->
 
   </xacro:macro>
 </robot>

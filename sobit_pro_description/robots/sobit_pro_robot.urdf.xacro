@@ -19,6 +19,15 @@
   <xacro:include filename="$(find sobit_pro_description)/urdf/hand/hand.urdf.xacro" />
   <xacro:include filename="$(find sobit_pro_description)/urdf/head/head.urdf.xacro" />
 
+  <!-- Head camera model: xtion (ASUS Xtion PRO LIVE) | femtobolt (Orbbec Femto Bolt). Declared before the sensor includes because it selects
+       camera_head_<type>.urdf.xacro (all define the camera_head macro); robot.launch.py sets it. -->
+  <xacro:arg name="head_cam_type" default="xtion" />
+  <xacro:property name="head_cam_types" value="${['xtion', 'femtobolt']}" />
+  <xacro:unless value="${'$(arg head_cam_type)' in head_cam_types}">
+    ${xacro.fatal("head_cam_type must be one of " + str(head_cam_types) + ", got '$(arg head_cam_type)'")}
+  </xacro:unless>
+  <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/camera_head_$(arg head_cam_type).urdf.xacro" />
+
   <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/mic.urdf.xacro" />
   <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/lidar.urdf.xacro" />
   <!-- <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/realsense_l515.urdf.xacro" /> -->
@@ -46,12 +55,16 @@
   <xacro:arg name="enable_lidar"           default="True" />
   <xacro:arg name="enable_head_cam_color"  default="True" />
   <xacro:arg name="enable_head_cam_depth"  default="True" />
+  <!-- Gazebo only: the hand (D405) and top-plate (D415) cameras -->
+  <xacro:arg name="enable_hand_cam_color"  default="True" />
+  <xacro:arg name="enable_hand_cam_depth"  default="True" />
+  <xacro:arg name="enable_plate_cam_color" default="True" />
+  <xacro:arg name="enable_plate_cam_depth" default="True" />
 
   <!-- Remove the twin servos (arm_shoulder_2, arm_elbow_upper_2); partners carry the doubled effort -->
   <xacro:arg name="merge_dual_servos"         default="False" />
 
   <xacro:arg name="robot_name"                default="sobit_pro" />
-  <xacro:arg name="head_cam_type"          default="xtion" />
 
   <!-- ${...} evaluates a Python literal, where only True/False parse. -->
   <xacro:property name="mujoco_on" value="${'$(arg enable_mujoco)'.lower() in ('true', '1')}" />
@@ -163,18 +176,7 @@
 
 
   <xacro:if value="${$(arg enable_head)}">
-    <!-- Xtion -->
-    <xacro:if value="$(eval head_cam_type == 'xtion')">
-    <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/xtion.urdf.xacro" />
-    <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/xtion_fixed.urdf.xacro" />
-      <xacro:xtion_fixed prefix="head_camera" parent="head_tilt_link"/>
-    </xacro:if>
-    <!-- Azure Kinect -->
-    <xacro:if value="$(eval head_cam_type == 'azure_kinect')">
-      <xacro:include filename="$(find azure_kinect_ros_driver)/urdf/azure_kinect.urdf.xacro" />
-      <xacro:include filename="$(find sobit_pro_description)/urdf/sensor/azure_camera.urdf.xacro" />
-      <xacro:azure_camera prefix="head_camera" parent="head_tilt_link" />
-    </xacro:if>
+    <xacro:camera_head prefix="head_camera" parent="head_tilt_link" />
   </xacro:if>
 
   <!-- Add Dynamixel plugins -->
@@ -183,10 +185,15 @@
   <!-- Add Gazebo plugins -->
   <xacro:if value="${gz_on}">
     <xacro:include filename="$(find sobit_pro_description)/urdf/gazebo.urdf.xacro" />
-    <xacro:gazebo_sensors robot_name="$(arg robot_name)" 
+    <xacro:gazebo_sensors robot_name="$(arg robot_name)"
+      head_cam_type="$(arg head_cam_type)"
       enable_lidar="$(arg enable_lidar)" 
       enable_head_cam_color="$(arg enable_head_cam_color)" 
-      enable_head_cam_depth="$(arg enable_head_cam_depth)" 
+      enable_head_cam_depth="$(arg enable_head_cam_depth)"
+      enable_hand_cam_color="$(arg enable_hand_cam_color)"
+      enable_hand_cam_depth="$(arg enable_hand_cam_depth)"
+      enable_plate_cam_color="$(arg enable_plate_cam_color)"
+      enable_plate_cam_depth="$(arg enable_plate_cam_depth)"
     />
   </xacro:if>
 
