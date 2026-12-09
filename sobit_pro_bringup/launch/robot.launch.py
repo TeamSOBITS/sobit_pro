@@ -247,6 +247,20 @@ def launch_gz(context, *args, **kwargs):
                     'namespace': 'head_camera',
                 }.items()
             )
+            # The Xtion registers depth onto the colour image itself (depth_registration): name it as the
+            # RealSense driver names aligned depth, for consumers that look depth up at a colour pixel.
+            xtion_aligned_depth_relays = [Node(
+                package='topic_tools',
+                executable='relay',
+                name=f'head_camera_aligned_depth_{what}_relay',
+                namespace=robot_name,
+                parameters=[{
+                    'input_topic':  f'/{robot_name}/head_camera/{src}',
+                    'output_topic': f'/{robot_name}/head_camera/aligned_depth_to_color/{dst}',
+                }],
+                output='log',
+            ) for what, src, dst in (('image', 'depth_registered/image_raw', 'image_raw'),
+                                     ('info', 'rgb/camera_info', 'camera_info'))]
         elif (head_cam_type == "azure_kinect"):
             camera_node = IncludeLaunchDescription(
                 PythonLaunchDescriptionSource([
@@ -394,16 +408,34 @@ def launch_gz(context, *args, **kwargs):
                     ]
                     # only the sensors that are on (their own enable flags; a disabled module keeps its sensors)
                     + ([
-                        "/" + robot_name + "/head_camera/camera_info" + "@sensor_msgs/msg/CameraInfo" + "[gz.msgs.CameraInfo",
-                        "/" + robot_name + "/head_camera/color" + "@sensor_msgs/msg/Image" + "[gz.msgs.Image",
-                        "/" + robot_name + "/head_camera/depth" + "@sensor_msgs/msg/Image" + "[gz.msgs.Image",
-                        "/" + robot_name + "/head_camera/depth/points" + "@sensor_msgs/msg/PointCloud2" + "[gz.msgs.PointCloudPacked",
-                    ] if 'True' in (enable_head_cam_color, enable_head_cam_depth) else [])
-                    + ([
                         "/" + robot_name + "/scan" + "@sensor_msgs/msg/LaserScan" + "[gz.msgs.LaserScan",
                         "/" + robot_name + "/scan/points" + "@sensor_msgs/msg/PointCloud2" + "[gz.msgs.PointCloudPacked",
                     ] if enable_lidar == 'True' else []),
             output='screen'
+        )
+
+        # Head camera (registered Xtion): the descriptor's topics, stamped with the colour optical frame
+        hc = f'/{robot_name}/head_camera/'
+        gz_head_cam_topics = [(gz, ros, kind) for on, gz, ros, kind in (
+            (enable_head_cam_color, 'color',            'color/image_raw',   'Image'),
+            (enable_head_cam_color, 'camera_info',      'color/camera_info', 'CameraInfo'),
+            (enable_head_cam_depth, 'depth/image',      'depth/image_raw',   'Image'),
+            (enable_head_cam_depth, 'depth/camera_info', 'depth/camera_info', 'CameraInfo'),
+        ) if on == 'True']
+        gz_head_cam_bridge_node = Node(
+            package='ros_gz_bridge',
+            executable='parameter_bridge',
+            name='parameter_bridge_head_camera',
+            namespace=robot_name,
+            arguments=[f'{hc}{gz}@sensor_msgs/msg/{kind}[gz.msgs.{kind}' for gz, _, kind in gz_head_cam_topics],
+            remappings=[(hc + gz, hc + ros) for gz, ros, _ in gz_head_cam_topics],
+            parameters=[{
+                'use_sim_time': True,
+                'override_frame_id': f'{tf_prefix}head_camera_rgb_optical_frame',
+                **{f'qos_overrides.{hc}{ros}.publisher.reliability': 'best_effort' for _, ros, _ in gz_head_cam_topics},
+                **{f'qos_overrides.{hc}{ros}.publisher.depth': 1 for _, ros, _ in gz_head_cam_topics},
+            }],
+            output='screen',
         )
 
 
@@ -438,14 +470,14 @@ def launch_gz(context, *args, **kwargs):
         output="screen",
     )
 
-    # Isaac publishes raw depth only; the compressedDepth transport comes from the ROS side
+    # The simulators publish raw depth only; the compressedDepth transport comes from the ROS side
     depth_compressed_nodes = []
     for cam, on, raw_topic in [
         ('head_camera',  enable_head_cam_depth, 'depth/image_raw'),
         ('hand_camera',  enable_hand_cam_depth, 'depth/image_rect_raw'),
         ('plate_camera', enable_plate_cam_depth, 'depth/image_rect_raw'),
     ]:
-        if on != 'True':
+        if on != 'True' or (simulator == 'gz' and cam != 'head_camera'):  # gz has only the head camera
             continue
         in_topic = f'/{robot_name}/{cam}/{raw_topic}'
         depth_compressed_nodes.append(Node(
@@ -482,8 +514,8 @@ def launch_gz(context, *args, **kwargs):
     # (and carries the colour frame): relay it under the name the RealSense driver gives aligned depth, with the
     # colour camera_info, for consumers that look depth up at a colour pixel.
     aligned_depth_relays = []
-    if merged:
-        for cam, color_on, depth_on, raw_depth, _ in mujoco_cams:
+    if merged or simulator == 'gz':
+        for cam, color_on, depth_on, raw_depth, _ in mujoco_cams if merged else mujoco_cams[:1]:
             if color_on != 'True' or depth_on != 'True':
                 continue
             for what, src in (('image', raw_depth), ('info', 'color/camera_info')):
@@ -501,23 +533,25 @@ def launch_gz(context, *args, **kwargs):
                     output='log',
                 ))
 
+    # MuJoCo and gz (head camera only) publish colour, raw depth and camera_info; the rest comes from the ROS side
     mujoco_sensor_nodes = []
-    if mujoco:
-        for cam, color_on, depth_on, raw_depth, points in mujoco_cams:
+    if mujoco or simulator == 'gz':
+        for cam, color_on, depth_on, raw_depth, points in mujoco_cams if mujoco else mujoco_cams[:1]:
             if depth_on == 'True':
                 depth_topic = f'/{robot_name}/{cam}/{raw_depth}'
-                mujoco_sensor_nodes.append(Node(
-                    package='topic_tools',
-                    executable='relay',
-                    name=f'{cam}_depth_info_relay',
-                    namespace=robot_name,
-                    parameters=[{
-                        'use_sim_time': True,
-                        'input_topic':  f'/{robot_name}/{cam}/color/camera_info',
-                        'output_topic': f'/{robot_name}/{cam}/depth/camera_info',
-                    }],
-                    output='log',
-                ))
+                if mujoco:  # gz bridges the depth sensor's own camera_info
+                    mujoco_sensor_nodes.append(Node(
+                        package='topic_tools',
+                        executable='relay',
+                        name=f'{cam}_depth_info_relay',
+                        namespace=robot_name,
+                        parameters=[{
+                            'use_sim_time': True,
+                            'input_topic':  f'/{robot_name}/{cam}/color/camera_info',
+                            'output_topic': f'/{robot_name}/{cam}/depth/camera_info',
+                        }],
+                        output='log',
+                    ))
                 if points:
                     mujoco_sensor_nodes.append(Node(
                         package='depth_image_proc',
@@ -665,6 +699,8 @@ def launch_gz(context, *args, **kwargs):
             ),
             *([urg_node] if enable_lidar == 'True' else []),
             *([camera_node] if camera_node and 'True' in (enable_head_cam_color, enable_head_cam_depth) else []),
+            *(xtion_aligned_depth_relays if head_cam_type == 'xtion' and camera_node
+              and 'True' == enable_head_cam_color == enable_head_cam_depth else []),
         ]
 
     else:
@@ -696,4 +732,8 @@ def launch_gz(context, *args, **kwargs):
                 )
             ),
             robot_state_publisher_node,
+            *([gz_head_cam_bridge_node] if gz_head_cam_topics else []),
+            *mujoco_sensor_nodes,
+            *depth_compressed_nodes,
+            *aligned_depth_relays,
         ]

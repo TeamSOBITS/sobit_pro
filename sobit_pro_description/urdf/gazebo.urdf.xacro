@@ -3,21 +3,23 @@
 <robot name="sobit_pro_gazebo" xmlns:xacro="http://ros.org/wiki/xacro">
   <xacro:macro name="gazebo_sensors" params="robot_name enable_head_cam_color:=True enable_head_cam_depth:=True enable_lidar:=True">
 
+    <!-- Head camera = ASUS Xtion with depth_registration: colour and depth from one pose and FOV (58 deg, as in
+         Isaac Sim), so depth is on the colour pixel grid. depth/image keeps its camera_info off the colour one. -->
     <!-- Sensor - Head Camera (Color) -->
     <xacro:if value="${enable_head_cam_color}">
-      <gazebo reference="head_camera_link">
+      <gazebo reference="head_camera_rgb_optical_frame">
         <sensor name="head_camera_color" type="camera">
-          <pose>0.0 0.0 ${0.0175/2} ${M_PI/2} -${M_PI/2} 0.0</pose>
+          <pose>0.0 0.0 0.0 ${M_PI/2} -${M_PI/2} 0.0</pose>
           
-          <gz_frame_id>${robot_name}/head_camera_link</gz_frame_id>
+          <gz_frame_id>${robot_name}/head_camera_rgb_optical_frame</gz_frame_id>
           <topic>${robot_name}/head_camera/color</topic>
 
           <always_on>1</always_on>
           <visualize>true</visualize>
-          <update_rate>1</update_rate>
+          <update_rate>30</update_rate>
 
           <camera name="head_camera_color">
-            <horizontal_fov>1.21126</horizontal_fov>
+            <horizontal_fov>1.01229</horizontal_fov>
             <image>
               <width>640</width>
               <height>480</height>
@@ -34,19 +36,19 @@
 
     <!-- Sensor - Head Camera (Depth) -->
     <xacro:if value="${enable_head_cam_depth}">
-      <gazebo reference="head_camera_link">
+      <gazebo reference="head_camera_rgb_optical_frame">
         <sensor name="head_camera_depth" type="depth">
-          <pose>0.0 0.0 ${0.0175/2} ${M_PI/2} -${M_PI/2} 0.0</pose>
+          <pose>0.0 0.0 0.0 ${M_PI/2} -${M_PI/2} 0.0</pose>
 
-          <gz_frame_id>${robot_name}/head_camera_link</gz_frame_id>
-          <topic>${robot_name}/head_camera/depth</topic>
+          <gz_frame_id>${robot_name}/head_camera_rgb_optical_frame</gz_frame_id>
+          <topic>${robot_name}/head_camera/depth/image</topic>
 
           <always_on>1</always_on>
           <visualize>true</visualize>
-          <update_rate>1</update_rate>
+          <update_rate>30</update_rate>
 
           <camera name="head_camera_depth">
-            <horizontal_fov>1.48702</horizontal_fov>
+            <horizontal_fov>1.01229</horizontal_fov>
             <image>
               <width>640</width>
               <height>480</height>
