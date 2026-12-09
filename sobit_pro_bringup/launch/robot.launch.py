@@ -478,6 +478,29 @@ def launch_gz(context, *args, **kwargs):
         ('hand_camera',  enable_hand_cam_color,  enable_hand_cam_depth,  'depth/image_rect_raw', True),
         ('plate_camera', enable_plate_cam_color, enable_plate_cam_depth, 'depth/image_rect_raw', False),
     ]
+    # Isaac Sim and MuJoCo render depth from the colour camera, so raw depth is already on the colour pixel grid
+    # (and carries the colour frame): relay it under the name the RealSense driver gives aligned depth, with the
+    # colour camera_info, for consumers that look depth up at a colour pixel.
+    aligned_depth_relays = []
+    if merged:
+        for cam, color_on, depth_on, raw_depth, _ in mujoco_cams:
+            if color_on != 'True' or depth_on != 'True':
+                continue
+            for what, src in (('image', raw_depth), ('info', 'color/camera_info')):
+                dst = 'aligned_depth_to_color/' + ('image_raw' if what == 'image' else 'camera_info')
+                aligned_depth_relays.append(Node(
+                    package='topic_tools',
+                    executable='relay',
+                    name=f'{cam}_aligned_depth_{what}_relay',
+                    namespace=robot_name,
+                    parameters=[{
+                        'use_sim_time': True,
+                        'input_topic':  f'/{robot_name}/{cam}/{src}',
+                        'output_topic': f'/{robot_name}/{cam}/{dst}',
+                    }],
+                    output='log',
+                ))
+
     mujoco_sensor_nodes = []
     if mujoco:
         for cam, color_on, depth_on, raw_depth, points in mujoco_cams:
@@ -586,6 +609,7 @@ def launch_gz(context, *args, **kwargs):
                 library_server_launch,
             ]],
             *depth_compressed_nodes,
+            *aligned_depth_relays,
         ]
 
     if mujoco:
@@ -618,6 +642,7 @@ def launch_gz(context, *args, **kwargs):
             # MuJoCo publishes raw depth only: compressedDepth comes from the ROS side (as for Isaac)
             *depth_compressed_nodes,
             *mujoco_sensor_nodes,
+            *aligned_depth_relays,
         ]
 
     if simulator == 'none':
