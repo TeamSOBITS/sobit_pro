@@ -172,7 +172,7 @@ The robot MJCF is exported from the Isaac USD (merged dual servos) by urdf2usd_r
 
 [mujoco_minimal.launch.py](sobit_pro_bringup/launch/include/mujoco_minimal.launch.py) takes the spawn pose, the module/sensor flags (plus `enable_hand_cam_*` / `enable_plate_cam_*` as for Isaac, without `head_cam_type`: the MJCF has the Xtion), `enable_viz`, `world_model`, `world_closed`, `asset_root` (as for Isaac) and `headless`.
 
-The URDF switches the `ros2_control` block to `MujocoSystemInterface` (`enable_mujoco:=true`, with `merge_dual_servos:=true` as for Isaac); each joint drives the MJCF actuator of the same name, and the same six controllers as in Gazebo run (`controllers_merged.yaml`). The swerve base works as on the robot: `sobit_pro_control` turns `cmd_vel` into steer trajectories (position actuators) and wheel velocities (velocity actuators); `angular.z` keeps the REP-103 sign (no flip as in Gazebo).
+The URDF switches the `ros2_control` block to `MujocoSystemInterface` (`simulator:=mujoco`, with `merge_dual_servos:=true` as for Isaac); each joint drives the MJCF actuator of the same name, and the same six controllers as in Gazebo run (`controllers_merged.yaml`). The swerve base works as on the robot: `sobit_pro_control` turns `cmd_vel` into steer trajectories (position actuators) and wheel velocities (velocity actuators); `angular.z` keeps the REP-103 sign (no flip as in Gazebo).
 The camera and lidar plugins take their topics, frames and rate from [mujoco_plugins.yaml](sobit_pro_bringup/config/mujoco_plugins.yaml) (topics as in `sobit_pro.robot.yaml`); a disabled camera is only rendered on request (`policy: polled`), `enable_lidar:=false` drops the lidar plugin.
 
 **Known differences**:

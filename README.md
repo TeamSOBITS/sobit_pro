@@ -174,7 +174,7 @@ ros2 launch sobit_pro_bringup sim_minimal.launch.py simulator:=mujoco world_mode
 
 [mujoco_minimal.launch.py](sobit_pro_bringup/launch/include/mujoco_minimal.launch.py)は出現位置，モジュール・センサの引数（Isaacと同様に`enable_hand_cam_*`・`enable_plate_cam_*`を含み，`head_cam_type`はない．MJCFはXtionを持つ），`enable_viz`，`world_model`，`world_closed`，`asset_root`（Isaacと同じ），`headless`を持つ．
 
-URDFの`ros2_control`ブロックは`MujocoSystemInterface`に切り替わり（`enable_mujoco:=true`，Isaacと同じく`merge_dual_servos:=true`），各ジョイントは同名のMJCFアクチュエータを駆動する．コントローラはGazeboと同じ6つ（`controllers_merged.yaml`）．スワーブ台車は実機と同様に`sobit_pro_control`が`cmd_vel`をステアの軌道（位置アクチュエータ）とホイール速度（速度アクチュエータ）に変換する．`angular.z`はREP-103の符号のまま（Gazeboのような反転はない）．
+URDFの`ros2_control`ブロックは`MujocoSystemInterface`に切り替わり（`simulator:=mujoco`，Isaacと同じく`merge_dual_servos:=true`），各ジョイントは同名のMJCFアクチュエータを駆動する．コントローラはGazeboと同じ6つ（`controllers_merged.yaml`）．スワーブ台車は実機と同様に`sobit_pro_control`が`cmd_vel`をステアの軌道（位置アクチュエータ）とホイール速度（速度アクチュエータ）に変換する．`angular.z`はREP-103の符号のまま（Gazeboのような反転はない）．
 カメラとLiDARのプラグインはトピック，フレーム，周期を[mujoco_plugins.yaml](sobit_pro_bringup/config/mujoco_plugins.yaml)から読み込む（トピックは`sobit_pro.robot.yaml`に従う）．無効にしたカメラは要求時のみ描画され（`policy: polled`），`enable_lidar:=false`でLiDARプラグインは読み込まれない．
 
 **既知の違い**：

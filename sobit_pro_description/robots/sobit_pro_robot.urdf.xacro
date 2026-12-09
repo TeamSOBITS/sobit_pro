@@ -47,9 +47,10 @@
   <xacro:arg name="enable_head" default="True" />
 
   <!-- Add variables -->
-  <xacro:arg name="enable_gz"                 default="False" />
-  <!-- MuJoCo (mujoco_ros2_control) supersedes enable_gz; mujoco_model = absolute scene.xml -->
-  <xacro:arg name="enable_mujoco"             default="False" />
+  <!-- none | gz | isaac | mujoco (robot.launch.py's simulator): picks the ros2_control hardware, gz_ros2_control in
+       Gazebo, MujocoSystemInterface in MuJoCo, else the real hardware (Isaac runs its own controller_manager from
+       the robot USD); mujoco_model = absolute scene.xml -->
+  <xacro:arg name="simulator"                 default="none" />
   <xacro:arg name="mujoco_model"              default="" />
   <xacro:arg name="mujoco_headless"           default="false" />
   <xacro:arg name="enable_lidar"           default="True" />
@@ -67,8 +68,8 @@
   <xacro:arg name="robot_name"                default="sobit_pro" />
 
   <!-- ${...} evaluates a Python literal, where only True/False parse. -->
-  <xacro:property name="mujoco_on" value="${'$(arg enable_mujoco)'.lower() in ('true', '1')}" />
-  <xacro:property name="gz_on" value="${'$(arg enable_gz)'.lower() in ('true', '1') and not mujoco_on}" />
+  <xacro:property name="mujoco_on" value="${'$(arg simulator)' == 'mujoco'}" />
+  <xacro:property name="gz_on" value="${'$(arg simulator)' == 'gz'}" />
   <!-- Any simulator: no real hardware params, sim-only joints (hand mimic) -->
   <xacro:property name="sim_on" value="${gz_on or mujoco_on}" />
 

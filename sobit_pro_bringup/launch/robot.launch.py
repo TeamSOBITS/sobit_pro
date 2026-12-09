@@ -210,10 +210,9 @@ def launch_gz(context, *args, **kwargs):
             'enable_arm'  : 'True' if enable_arm else 'False',
             'enable_hand' : 'True' if enable_hand else 'False',
             'enable_head' : 'True' if enable_head else 'False',
-            # gz_ros2_control in Gazebo only, as on SOBIT HOME and SOBIT LIGHT (Isaac's controller_manager lives in the
-            # robot USD; MuJoCo's ros2_control runs on MujocoSystemInterface, enable_mujoco)
-            'enable_gz'   : 'True' if enable_gz else 'False',
-            'enable_mujoco': 'True' if mujoco else 'False',
+            # the ros2_control hardware: gz_ros2_control in Gazebo, MujocoSystemInterface in MuJoCo, else the real
+            # hardware (Isaac's controller_manager lives in the robot USD)
+            'simulator'   : simulator,
             'mujoco_model': mujoco_model,
             'mujoco_headless': 'true' if mujoco_headless else 'false',
             # The Isaac USD / MuJoCo MJCF are exported from the merged model (no twin servo joints), so the TF

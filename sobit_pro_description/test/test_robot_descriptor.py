@@ -30,7 +30,7 @@ except ImportError:
 
 def _render():
     """Return the merged-servo URDF text (the descriptor's urdf.args); skip if deps are missing."""
-    mappings = {'enable_gz': 'True', 'merge_dual_servos': 'True'}
+    mappings = {'simulator': 'gz', 'merge_dual_servos': 'True'}
     try:
         import xacro
         return xacro.process_file(str(XACRO), mappings=mappings).toxml()

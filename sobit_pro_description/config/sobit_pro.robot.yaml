@@ -9,7 +9,7 @@ description_package: sobit_pro_description
 urdf:
   xacro: robots/sobit_pro_robot.urdf.xacro
   args:
-    enable_gz: "True"
+    simulator: gz
     merge_dual_servos: "True"
     head_cam_type: xtion    # xtion | femtobolt (head_camera frames below are the Xtion's)
 
