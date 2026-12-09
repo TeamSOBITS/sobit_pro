@@ -11,6 +11,7 @@ cd ..
 ros_packages=(
     "sobits_interfaces"
     "dynamixel_hardware"
+    "orbbecsdk_ros2" \
     "realsense_ros" \
     "urg_node" \
     "sobits_sim_worlds"

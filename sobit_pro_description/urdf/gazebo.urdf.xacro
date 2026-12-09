@@ -6,10 +6,15 @@
     <!-- Head camera per head_cam_type (camera_head_<type>.urdf.xacro), as the real driver runs it: depth registered
          to colour, so colour and depth come from one pose, FOV and pixel grid (as in Isaac Sim and MuJoCo).
          frame: the colour optical frame; hfov [rad]; depth_range [m]: the working range, nothing nearer or farther.
-         xtion: ASUS Xtion PRO LIVE, 58 deg, 0.8-3.5 m. -->
+         xtion: ASUS Xtion PRO LIVE, 58 deg, 0.8-3.5 m.
+         femtobolt: Orbbec Femto Bolt as femto_bolt.launch.py runs it (colour 1280x720 at 30 fps, 80 deg) with
+         depth_registration, NFOV unbinned depth range 0.5-3.86 m. Not modelled: the registered image is empty where
+         the 75x65 deg depth FOV does not cover the colour one (its left and right edges). -->
     <xacro:property name="head_cam" value="${dict(
       xtion=dict(frame='head_camera_rgb_optical_frame', width=640, height=480, fps=30, hfov=1.01229,
                  depth_range=(0.8, 3.5)),
+      femtobolt=dict(frame='head_camera_color_optical_frame', width=1280, height=720, fps=30, hfov=1.39626,
+                     depth_range=(0.5, 3.86)),
     )[head_cam_type]}" />
 
     <!-- Sensor - Head Camera (Color) -->

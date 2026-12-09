@@ -19,10 +19,10 @@
   <xacro:include filename="$(find sobit_pro_description)/urdf/hand/hand.urdf.xacro" />
   <xacro:include filename="$(find sobit_pro_description)/urdf/head/head.urdf.xacro" />
 
-  <!-- Head camera model: xtion (ASUS Xtion PRO LIVE). Declared before the sensor includes because it selects
+  <!-- Head camera model: xtion (ASUS Xtion PRO LIVE) | femtobolt (Orbbec Femto Bolt). Declared before the sensor includes because it selects
        camera_head_<type>.urdf.xacro (all define the camera_head macro); robot.launch.py sets it. -->
   <xacro:arg name="head_cam_type" default="xtion" />
-  <xacro:property name="head_cam_types" value="${['xtion']}" />
+  <xacro:property name="head_cam_types" value="${['xtion', 'femtobolt']}" />
   <xacro:unless value="${'$(arg head_cam_type)' in head_cam_types}">
     ${xacro.fatal("head_cam_type must be one of " + str(head_cam_types) + ", got '$(arg head_cam_type)'")}
   </xacro:unless>

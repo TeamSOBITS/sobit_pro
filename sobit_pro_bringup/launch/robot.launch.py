@@ -38,6 +38,7 @@ def _mujoco_plugin_params(path, robot_name, cameras_on, enable_lidar, frame_pref
 # colour optical frame their colour and registered depth images carry
 HEAD_CAM_COLOR_FRAMES = {
     'xtion': 'head_camera_rgb_optical_frame',
+    'femtobolt': 'head_camera_color_optical_frame',
 }
 HEAD_CAM_TYPES = tuple(HEAD_CAM_COLOR_FRAMES)
 

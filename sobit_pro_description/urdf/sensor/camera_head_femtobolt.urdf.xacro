@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Head camera: Orbbec Femto Bolt (head_cam_type:=femtobolt). Same camera_head macro as camera_head_xtion.urdf.xacro;
+     orbbec_description's model with its nominal extrinsics (the driver runs with publish_tf:=false), so the frames
+     are <prefix>_{base_link,link,depth_frame,depth_optical_frame,ir_*,color_frame,color_optical_frame}. -->
+<robot name="sobit_pro"
+       xmlns:xacro="http://ros.org/wiki/xacro">
+  <xacro:include filename="$(find orbbec_description)/urdf/femto_bolt.urdf.xacro" />
+  <!-- femto_bolt.urdf.xacro gives package:// meshes; file:// like every other mesh here, so Gazebo finds them without
+       a resource path (read when the macro expands) -->
+  <xacro:property name="mesh_path" value="file://$(find orbbec_description)/meshes/femto_bolt/" />
+
+  <xacro:macro name="camera_head" params="prefix parent">
+
+    <!-- Bottom screw (femto_bolt <prefix>_base_link) where the Xtion's mount frame (head_camera_base) sits.
+         TODO: verify against the real mount in rviz. -->
+    <xacro:femto_bolt prefix="${prefix}" parent="${parent}" use_nominal_extrinsics="true">
+      <origin xyz="-0.0065 0.0 0.0395" rpy="0.0 0.0 0.0" />
+    </xacro:femto_bolt>
+
+  </xacro:macro>
+</robot>

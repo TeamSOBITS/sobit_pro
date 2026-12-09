@@ -9,7 +9,7 @@ ROBOT_NAME = 'sobit_pro'
 ENABLE_TF_PREFIX = 'true'
 ROBOT_COORDS_Z = '0.01'  # spawned just above the floor
 EMPTY_WORLD = ('sobit_pro_description', 'worlds/empty_w_physics.sdf')  # its 4 ms physics step
-HEAD_CAM_TYPES = ['xtion']  # robot.launch.py HEAD_CAM_TYPES
+HEAD_CAM_TYPES = ['xtion', 'femtobolt']  # robot.launch.py HEAD_CAM_TYPES
 
 
 def module_arguments(sim):
