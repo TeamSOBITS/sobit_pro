@@ -46,6 +46,10 @@ JointActionServer::JointActionServer(const rclcpp::NodeOptions & options = rclcp
   //     "joint_trajectory_controller/joint_trajectory", qos_profile);
 
 
+  // false: the model has no twin servo joints (merged sim model), so no -q partner is appended
+  this->declare_parameter("dual_servo_twins", true);
+  dual_servo_twins_ = this->get_parameter("dual_servo_twins").as_bool();
+
   //Declare the pose parameters
 
   this->declare_parameter("poses", std::vector<std::string>());
@@ -651,6 +655,7 @@ trajectory_msgs::msg::JointTrajectory JointActionServer::set_joints(
     point.positions.push_back(target_joint_rad[i]);
 
     // Subjoint to turn opposite direction
+    if (!dual_servo_twins_) continue;
     if (target_joint_names[i] == "arm_shoulder_1_tilt_joint") {
       joint_trajectory.joint_names.push_back("arm_shoulder_2_tilt_joint");
       point.positions.push_back(-target_joint_rad[i]);

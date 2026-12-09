@@ -11,10 +11,10 @@ cd ..
 ros_packages=(
     "sobits_interfaces"
     "dynamixel_hardware"
+    "orbbecsdk_ros2" \
     "realsense_ros" \
     "urg_node" \
-    # "azure_kinect_ros_driver" \ # TODO
-    "sobits_gazebo_worlds"
+    "sobits_sim_worlds"
 )
 
 # Clone all packages
@@ -35,6 +35,18 @@ for ((i = 0; i < ${#ros_packages[@]}; i++)) {
 # Download required dependencies
 python3 -m pip install --break-system-packages \
     transforms3d
+
+# ROS dependencies declared in the package.xml files (e.g. the Xtion driver openni2_camera) come from
+# rosdep, including those of the cloned sibling packages.
+sudo apt-get update
+if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then
+    sudo rosdep init
+fi
+rosdep update
+rosdep install -r -y -i --from-paths ${DIR}
+for pkg in "${ros_packages[@]}"; do
+    rosdep install -r -y -i --from-paths ${DIR}/../${pkg}
+done
 
 # Download required dependencies
 sudo apt update
@@ -73,7 +85,6 @@ sudo apt install -y \
     ros-$ROS_DISTRO-gz-ros2-control \
     ros-$ROS_DISTRO-actuator-msgs \
     ros-$ROS_DISTRO-gps-msgs \
-    ros-$ROS_DISTRO-openni2-camera \
     ros-$ROS_DISTRO-ros-gz \
     ros-$ROS_DISTRO-ros-gz-bridge \
     ros-$ROS_DISTRO-ros-gz-sim \

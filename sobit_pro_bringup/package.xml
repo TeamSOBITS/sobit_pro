@@ -9,6 +9,24 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <!-- Launch-time only: nodes, includes and worlds started by robot.launch.py / <sim>_minimal.launch.py. -->
+  <exec_depend>sobit_pro_control</exec_depend>
+  <exec_depend>sobit_pro_library</exec_depend>
+  <exec_depend>image_transport</exec_depend>
+  <exec_depend>compressed_depth_image_transport</exec_depend>
+  <exec_depend>sobits_sim_worlds</exec_depend>
+  <!-- simulator:=mujoco: MuJoCo + controller_manager in one process, its camera/lidar plugins, depth points -->
+  <exec_depend>mujoco_ros2_control</exec_depend>
+  <exec_depend>mujoco_ros2_control_plugins</exec_depend>
+  <exec_depend>mujoco_3d_lidar</exec_depend>
+  <exec_depend>depth_image_proc</exec_depend>
+  <exec_depend>topic_tools</exec_depend>
+  <!-- Real head camera drivers per head_cam_type (xacro + robot.launch.py): xtion, femtobolt -->
+  <exec_depend>openni2_camera</exec_depend>
+  <exec_depend>orbbec_camera</exec_depend>
+  <!-- Real hand (D405) and top-plate (D415) cameras -->
+  <exec_depend>realsense2_camera</exec_depend>
+
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 

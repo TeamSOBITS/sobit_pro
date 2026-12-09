@@ -45,12 +45,14 @@ SobitProMain::SobitProMain(const rclcpp::NodeOptions & options = rclcpp::NodeOpt
   wheel_br_prev_pos = joints_pos["wheel_b_r_drive_joint"];
 
   // create looped function of 50hz
-  this->control_timer_ = this->create_wall_timer(
+  // Node clock (not wall) so the loop follows /clock when use_sim_time is set
+  this->control_timer_ = this->create_timer(
       std::chrono::milliseconds(10),
       std::bind(&SobitProMain::control_callback, this));
 
-  // Get the robot namespace
-  robot_name = (std::strcmp(this->get_namespace(), "/") != 0)
+  // Get the robot namespace; frames carry it as prefix unless tf_prefix_enable is false
+  this->declare_parameter("tf_prefix_enable", true);
+  robot_name = (std::strcmp(this->get_namespace(), "/") != 0 && this->get_parameter("tf_prefix_enable").as_bool())
               ? std::string(this->get_namespace()).substr(1) + "/"
               : "";
 

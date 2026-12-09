@@ -27,7 +27,9 @@
     <li>
       <a href="#launch-and-usage">Launch and Usage</a>
       <ul>
+        <li><a href="#head-camera-swap">Head Camera Swap</a></li>
         <li><a href="#how-to-launch-the-simulator">How to Launch the Simulator</a></li>
+        <li><a href="#run-on-mujoco">Run on MuJoCo</a></li>
         <li><a href="#if-only-using-mobile-mechanism">If only using mobile mechanism</a></li>
         <li><a href="#if-only-using-camera">If only using camera</a></li>
         <li><a href="#visualization-on-rviz">Visualization on Rviz</a></li>
@@ -120,19 +122,68 @@ Please prepare the following environment before proceeding with the installation
 <!-- LAUNCH AND USAGE -->
 ## Launch and Usage
 
-To launch the real robot, execute [real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py).
+To launch the real robot, execute [real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py). `enable_viz:=rviz` (or `rerun`, `foxglove`) also opens a [sobits_viz](https://github.com/TeamSOBITS/sobits_viz) viewer.
 
 ```sh
-ros2 launch sobit_pro_bringup real_minimal.launch.py
+ros2 launch sobit_pro_bringup real_minimal.launch.py head_cam_type:=xtion enable_viz:=rviz
+```
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+### Head Camera Swap
+
+The head camera is chosen with `head_cam_type` (Gazebo and the real robot; the Isaac USD and the MuJoCo MJCF have the Xtion). Each model has its [camera_head_&lt;head_cam_type&gt;.urdf.xacro](sobit_pro_description/urdf/sensor/), all defining the same `camera_head` macro; `head_cam_type` switches the URDF camera, the Gazebo sensor (size, FOV, depth range) and the real driver. The topics are the same for every model: `head_camera/color/`, `head_camera/depth/` (registered to colour), `head_camera/depth/points`, `head_camera/aligned_depth_to_color/`. Frames are the model's URDF colour optical frame.
+
+| `head_cam_type` | Camera | Colour optical frame | Gazebo |
+| --- | --- | --- | --- |
+| `xtion` (default) | ASUS Xtion PRO LIVE | `head_camera_rgb_optical_frame` | 640x480, 58°, 0.8-3.5 m |
+| `femtobolt` | Orbbec Femto Bolt | `head_camera_color_optical_frame` | 1280x720, 80°, 0.5-3.86 m |
+
+`head_cam_config_file` overrides the real driver parameters ('' = [config/head_camera_&lt;head_cam_type&gt;.yaml](sobit_pro_bringup/config/)). The hand (D405) and top-plate (D415) RealSense cameras follow `enable_hand_cam_*` and `enable_plate_cam_*` and publish the same topics (`hand_camera/`, `plate_camera/`) in every simulator and on the real robot.
+```sh
+ros2 launch sobit_pro_bringup sim_minimal.launch.py head_cam_type:=femtobolt
 ```
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ### How to Launch the Simulator
-Run [gz_minimal.launch.py](sobit_pro_bringup/launch/gz_minimal.launch.py) in the Gazebo Harmonic environment.
+[sim_minimal.launch.py](sobit_pro_bringup/launch/sim_minimal.launch.py) starts Gazebo Harmonic (`simulator:=gz`, default), Isaac Sim (`simulator:=isaac`) or MuJoCo (`simulator:=mujoco`, see [Run on MuJoCo](#run-on-mujoco)). The arguments every SOBITS robot shares (`world_model`, `world_closed`, spawn pose, `headless`, `enable_viz`, ...) come from `sobits_sim_worlds.sim_launch` and are the same as on SOBIT HOME and SOBIT LIGHT (`--show-args` lists them all).
 ```sh
-ros2 launch sobit_pro_bringup gz_minimal.launch.py
+ros2 launch sobit_pro_bringup sim_minimal.launch.py world_model:=rcw2026_arena enable_viz:=rviz
 ```
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
+### Run on MuJoCo
+
+MuJoCo runs inside the container through [mujoco_ros2_control](https://github.com/ros-controls/mujoco_ros2_control) (`ros-jazzy-mujoco-ros2-control`, installed by rosdep); the host needs nothing.
+One process hosts MuJoCo, its Simulate window and the `controller_manager`, and publishes `/clock`.
+
+```sh
+ros2 launch sobit_pro_bringup sim_minimal.launch.py simulator:=mujoco world_model:=rcw2026_arena
+
+# Without the Simulate window
+ros2 launch sobit_pro_bringup sim_minimal.launch.py simulator:=mujoco world_model:=rcw2026_arena headless:=true
+```
+
+At launch, `sobits_sim_worlds` merges the world MJCF (`<asset_root>/mjcf/<world>[_closed]/`) and the robot MJCF (`<asset_root>/mjcf/robots/sobit_pro/sobit_pro.xml`) at the spawn pose into `scene_sobit_pro.xml` next to the world, which `robot.launch.py simulator:=mujoco mujoco_model:=<scene>` loads.
+The robot MJCF is exported from the Isaac USD (merged dual servos) by urdf2usd_ros (`scripts/usd2mjcf.py --robot sobit_pro`, MuJoCo-only settings under `mjcf:` in its `config/sobit_pro.yaml`) and copied into `export/` by `sobits_sim_worlds/scripts/import_robot_assets.py --robot sobit_pro`.
+
+[mujoco_minimal.launch.py](sobit_pro_bringup/launch/include/mujoco_minimal.launch.py) takes the spawn pose, the module/sensor flags (plus `enable_hand_cam_*` / `enable_plate_cam_*` as for Isaac, without `head_cam_type`: the MJCF has the Xtion), `enable_viz`, `world_model`, `world_closed`, `asset_root` (as for Isaac) and `headless`.
+
+The URDF switches the `ros2_control` block to `MujocoSystemInterface` (`enable_mujoco:=true`, with `merge_dual_servos:=true` as for Isaac); each joint drives the MJCF actuator of the same name, and the same six controllers as in Gazebo run (`controllers_merged.yaml`). The swerve base works as on the robot: `sobit_pro_control` turns `cmd_vel` into steer trajectories (position actuators) and wheel velocities (velocity actuators); `angular.z` keeps the REP-103 sign (no flip as in Gazebo).
+The camera and lidar plugins take their topics, frames and rate from [mujoco_plugins.yaml](sobit_pro_bringup/config/mujoco_plugins.yaml) (topics as in `sobit_pro.robot.yaml`); a disabled camera is only rendered on request (`policy: polled`), `enable_lidar:=false` drops the lidar plugin.
+
+**Known differences**:
+
+- The steer servos have the XM430-W350 stall torque (4.1 N m) in the MJCF instead of the 100x sim headroom of the URDF; with it a steer step flipped the base. Under that limit the steer servo (gains 2865 / 286.5 from the USD) overshoots a 90° re-steer up to the joint limit and settles in about 2 s, so a direction change (e.g. x to y) takes about 2.4 s before the wheels drive, as in Gazebo; once aligned the base runs at the commanded speed.
+- `mujoco/ground_truth` (`nav_msgs/Odometry`, frame `odom`): pose and twist of the free base body (`plate_bottom_link`, not `base_footprint`) straight from the physics, next to the wheel odometry (`odom`).
+- `<cam>/depth/image_raw` (head) and `<cam>/depth/image_rect_raw` (hand, plate) are `16UC1` millimetres like the real drivers, in the colour optical frame (one MuJoCo camera renders colour and depth): MuJoCo renders `32FC1` metres on `depth/image_float` / `depth/image_rect_float` and `sim_depth_to_mm` (`sobits_sim_worlds`) republishes it with 0 outside the camera's depth range as the real camera gives (`range_m` of the descriptor; Gazebo and Isaac do the same), so `compressedDepth` is lossless; `<cam>/depth/camera_info` is relayed from the colour one, and `depth/points` comes from `depth_image_proc` for all three cameras.
+- In MuJoCo and Isaac Sim, `<cam>/aligned_depth_to_color/image_raw` and `<cam>/aligned_depth_to_color/camera_info` (head, hand, plate) are relays of the raw depth and of the colour `camera_info`: both simulators render depth from the colour camera, so raw depth is already on the colour pixel grid. Use them to look depth up at a pixel of the colour image. Gazebo publishes them too (its depth is registered to colour).
+- The CameraPlugin has one rate for every camera (10 Hz). With the three cameras on, rendering limits each to about 5 Hz; with only the head camera it reaches about 9 Hz.
+- The lidar is a `mujoco.plugin.lidar` sensor with the real Hokuyo UST-20LX values over the ±90° the real driver is set to, as in Gazebo (721 rays, 0.25° steps, ±1.5708 rad, 0.06-20 m, 10 Hz; the real one scans at 40 Hz), topic `scan`, no `scan/points`; misses are `-1`.
+- The finger mimic joints follow `hand_joint` through MJCF equality constraints; they are listed state-only (the `Unable to find the actuator 'hand_*'` warnings at start are expected).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -140,25 +191,14 @@ ros2 launch sobit_pro_bringup gz_minimal.launch.py
 
 ### If Only Using the Mobile Base
 
-SOBIT PRO can be operated using only the mobile base.
+SOBIT PRO can be operated using only the mobile base: switch the other modules off with launch arguments.
 
-1. Modify the settings in either [real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py) or [gz_minimal.launch.py](sobit_pro_bringup/launch/gz_minimal.launch.py) as follows.
-
-    ```xml
-    <!-- Activate Mobile-Base (True), Arm (True), Head (True) -->
-    <arg name="enable_mb"           default="True"/>
-    <arg name="enable_arm"          default="False"/>
-    <arg name="enable_head"         default="False"/>
-
-    <!-- URG: lan-cable (True), usb-cable (False) -->
-    <arg name="urg_lan"             default="False"/>
-    ```
-
-2. Run [real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py) for the real robot, or [gz_minimal.launch.py](sobit_pro_bringup/launch/gz_minimal.launch.py) for the simulator.
-
-    ```sh
-    ros2 launch sobit_pro_bringup real_minimal.launch.py
-    ```
+```sh
+# real robot (use_serial_urg: see the note below)
+ros2 launch sobit_pro_bringup real_minimal.launch.py enable_arm:=false enable_hand:=false enable_head:=false
+# simulator
+ros2 launch sobit_pro_bringup sim_minimal.launch.py enable_arm:=false enable_hand:=false enable_head:=false
+```
 
 > [!NOTE]
 > Set `use_serial_urg` to `True` when using LAN communication, and `False` when using USB communication.
@@ -400,7 +440,7 @@ TBD
 | Weight | 16[kg] |
 | Remote Controller | PS3/PS4 |
 | LiDAR | UST-20LX |
-| RGB-D | Azure Kinect DK (head), RealSense D405 (arm) |
+| RGB-D | ASUS Xtion PRO LIVE / Orbbec Femto Bolt (head), RealSense D405 (arm), RealSense D415 (top plate) |
 | IMU | LSM6DSMUS |
 | Speaker | Mono Speaker |
 | Microphone | Condenser Microphone |

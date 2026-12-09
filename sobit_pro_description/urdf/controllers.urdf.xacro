@@ -1,14 +1,25 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <robot name="sobit_pro_controllers" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-  <xacro:macro name="controllers" params="name enable_gz:=False enable_mb:=True enable_arm:=True enable_head:=True robot_name:=sobit_pro">
+  <xacro:macro name="controllers" params="name enable_gz:=False enable_mobile_base:=True enable_arm:=True enable_head:=True robot_name:=sobit_pro">
 
     <ros2_control name="${name}" type="system">
       <hardware>
-        <xacro:if value="${$(arg enable_gz)}">
+        <xacro:if value="${gz_on}">
           <plugin>gz_ros2_control/GazeboSimSystem</plugin>
         </xacro:if>
-        <xacro:unless value="${$(arg enable_gz)}">
+        <!-- Joints map to the MJCF actuators of the same name (merged dual servos); sensors live in
+             sobit_pro_bringup/config/mujoco_plugins.yaml -->
+        <xacro:if value="${mujoco_on}">
+          <plugin>mujoco_ros2_control/MujocoSystemInterface</plugin>
+          <param name="mujoco_model">$(arg mujoco_model)</param>
+          <param name="headless">$(arg mujoco_headless)</param>
+          <param name="initial_keyframe">home</param>
+          <!-- Ground-truth pose of the free base joint from the physics (nav_msgs/Odometry, frame odom) -->
+          <param name="odom_free_joint_name">root</param>
+          <param name="odom_topic">mujoco/ground_truth</param>
+        </xacro:if>
+        <xacro:unless value="${sim_on}">
           <plugin>dynamixel_hardware/DynamixelHardware</plugin>
           <param name="port_name">/dev/ttyUSB0</param>
           <param name="baud_rate">1000000</param>
@@ -20,7 +31,7 @@
        <!-- Position Drive - Arm -->
       <xacro:if value="${$(arg enable_arm)}">
         <joint name="arm_shoulder_1_tilt_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
+          <xacro:unless value="${sim_on}">
             <param name="id">11</param>
             <param name="control_mode">0</param>
             <param name="interface">rs</param>
@@ -38,27 +49,29 @@
           <state_interface name="effort"/>
         </joint>
 
-        <joint name="arm_shoulder_2_tilt_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
-            <param name="id">12</param>
-            <param name="control_mode">0</param>
-            <param name="interface">rs</param>
-            <param name="Return_Delay_Time">0</param>
-          </xacro:unless>
-          <command_interface name="position">
-            <param name="min">-1.570796327</param>
-            <param name="max">1.570796327</param>
-          </command_interface>
-          <!-- <command_interface name="velocity"/> -->
-          <state_interface name="position">
-            <param name="initial_value">-1.57</param>
-          </state_interface>  
-          <state_interface name="velocity"/>
-          <state_interface name="effort"/>
-        </joint>
+        <xacro:unless value="${$(arg merge_dual_servos)}">
+          <joint name="arm_shoulder_2_tilt_joint">
+            <xacro:unless value="${sim_on}">
+              <param name="id">12</param>
+              <param name="control_mode">0</param>
+              <param name="interface">rs</param>
+              <param name="Return_Delay_Time">0</param>
+            </xacro:unless>
+            <command_interface name="position">
+              <param name="min">-1.570796327</param>
+              <param name="max">1.570796327</param>
+            </command_interface>
+            <!-- <command_interface name="velocity"/> -->
+            <state_interface name="position">
+              <param name="initial_value">-1.57</param>
+            </state_interface>  
+            <state_interface name="velocity"/>
+            <state_interface name="effort"/>
+          </joint>
+        </xacro:unless>
 
         <joint name="arm_elbow_upper_1_tilt_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
+          <xacro:unless value="${sim_on}">
             <param name="id">13</param>
             <param name="control_mode">0</param>
             <param name="interface">rs</param>
@@ -76,27 +89,29 @@
           <state_interface name="effort"/>
         </joint>
 
-        <joint name="arm_elbow_upper_2_tilt_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
-            <param name="id">14</param>
-            <param name="control_mode">0</param>
-            <param name="interface">rs</param>
-            <param name="Return_Delay_Time">0</param>
-          </xacro:unless>
-          <command_interface name="position">
-            <param name="min">-1.570796327</param>
-            <param name="max">1.570796327</param>
-          </command_interface>
-          <!-- <command_interface name="velocity"/> -->
-          <state_interface name="position">
-            <param name="initial_value">-1.57</param>
-          </state_interface>  
-          <state_interface name="velocity"/>
-          <state_interface name="effort"/>
-        </joint>
+        <xacro:unless value="${$(arg merge_dual_servos)}">
+          <joint name="arm_elbow_upper_2_tilt_joint">
+            <xacro:unless value="${sim_on}">
+              <param name="id">14</param>
+              <param name="control_mode">0</param>
+              <param name="interface">rs</param>
+              <param name="Return_Delay_Time">0</param>
+            </xacro:unless>
+            <command_interface name="position">
+              <param name="min">-1.570796327</param>
+              <param name="max">1.570796327</param>
+            </command_interface>
+            <!-- <command_interface name="velocity"/> -->
+            <state_interface name="position">
+              <param name="initial_value">-1.57</param>
+            </state_interface>  
+            <state_interface name="velocity"/>
+            <state_interface name="effort"/>
+          </joint>
+        </xacro:unless>
 
         <joint name="arm_elbow_lower_tilt_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
+          <xacro:unless value="${sim_on}">
             <param name="id">15</param>
             <param name="control_mode">0</param>
             <param name="interface">rs</param>
@@ -115,15 +130,15 @@
         </joint>
 
         <joint name="arm_elbow_lower_pan_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
+          <xacro:unless value="${sim_on}">
             <param name="id">16</param>
             <param name="control_mode">0</param>
             <param name="interface">rs</param>
             <param name="Return_Delay_Time">0</param>
           </xacro:unless>
           <command_interface name="position">
-            <param name="min">-1.570796327</param>
-            <param name="max">1.570796327</param>
+            <param name="min">-3.141592654</param>
+            <param name="max">3.141592654</param>
           </command_interface>
           <!-- <command_interface name="velocity"/> -->
           <state_interface name="position">
@@ -134,7 +149,7 @@
         </joint>
 
         <joint name="arm_wrist_tilt_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
+          <xacro:unless value="${sim_on}">
             <param name="id">17</param>
             <param name="control_mode">0</param>
             <param name="interface">rs</param>
@@ -154,7 +169,7 @@
 
         <!-- Position Drive: Hand -->
         <joint name="hand_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
+          <xacro:unless value="${sim_on}">
             <param name="id">18</param>
             <param name="control_mode">6</param>
             <param name="Goal_Current">150</param>
@@ -173,15 +188,17 @@
           <state_interface name="velocity"/>
           <state_interface name="effort"/>
         </joint>
-        <!-- Passive mimic finger joints (gz only): dartsim cannot create
+        <!-- Passive mimic finger joints (simulators only): dartsim cannot create
              mimic constraints from the SDF, so without this the fingers are
              completely uncontrolled and sag open under gravity. Registering
              them state-only lets gz_ros2_control detect the URDF <mimic>
              tag (multiplier/offset included) and enforce the coupling
-             itself. The real robot has a physical linkage, so this section
-             must stay gz-only. Command interfaces are intentionally absent:
+             itself. In MuJoCo the MJCF <equality> constraints couple them;
+             listing them here only adds them to joint_states, as in gz.
+             The real robot has a physical linkage, so this section
+             must stay sim-only. Command interfaces are intentionally absent:
              ros2_control rejects mimic joints that declare them. -->
-        <xacro:if value="${$(arg enable_gz)}">
+        <xacro:if value="${sim_on}">
           <joint name="hand_inner_l_joint">
             <state_interface name="position"/>
             <state_interface name="velocity"/>
@@ -208,7 +225,7 @@
       <!-- Position Drive: Head -->
       <xacro:if value="${$(arg enable_head)}">
         <joint name="head_pan_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
+          <xacro:unless value="${sim_on}">
             <param name="id">21</param>
             <param name="control_mode">0</param>
             <param name="interface">rs</param>
@@ -227,7 +244,7 @@
         </joint>
 
         <joint name="head_tilt_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
+          <xacro:unless value="${sim_on}">
             <param name="id">22</param>
             <param name="control_mode">0</param>
             <param name="interface">rs</param>
@@ -247,9 +264,9 @@
       </xacro:if>
 
       <!-- Position Drive: Wheels -->
-      <xacro:if value="${$(arg enable_mb)}">
+      <xacro:if value="${$(arg enable_mobile_base)}">
         <joint name="wheel_f_r_steer_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
+          <xacro:unless value="${sim_on}">
             <param name="id">5</param>
             <param name="control_mode">0</param>
             <param name="interface">rs</param>
@@ -268,7 +285,7 @@
         </joint>
 
         <joint name="wheel_f_l_steer_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
+          <xacro:unless value="${sim_on}">
             <param name="id">6</param>
             <param name="control_mode">0</param>
             <param name="interface">rs</param>
@@ -287,7 +304,7 @@
         </joint>
 
         <joint name="wheel_b_r_steer_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
+          <xacro:unless value="${sim_on}">
             <param name="id">7</param>
             <param name="control_mode">0</param>
             <param name="interface">rs</param>
@@ -306,7 +323,7 @@
         </joint>
 
         <joint name="wheel_b_l_steer_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
+          <xacro:unless value="${sim_on}">
             <param name="id">8</param>
             <param name="control_mode">0</param>
             <param name="interface">rs</param>
@@ -325,7 +342,7 @@
         </joint>
 
         <joint name="wheel_f_r_drive_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
+          <xacro:unless value="${sim_on}">
             <param name="id">1</param>
             <param name="control_mode">1</param>
             <param name="interface">rs</param>
@@ -337,7 +354,7 @@
         </joint>
 
         <joint name="wheel_f_l_drive_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
+          <xacro:unless value="${sim_on}">
             <param name="id">2</param>
             <param name="control_mode">1</param>
             <param name="interface">rs</param>
@@ -349,7 +366,7 @@
         </joint>
 
         <joint name="wheel_b_r_drive_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
+          <xacro:unless value="${sim_on}">
             <param name="id">3</param>
             <param name="control_mode">1</param>
             <param name="interface">rs</param>
@@ -361,7 +378,7 @@
         </joint>
 
         <joint name="wheel_b_l_drive_joint">
-          <xacro:unless value="${$(arg enable_gz)}">
+          <xacro:unless value="${sim_on}">
             <param name="id">4</param>
             <param name="control_mode">1</param>
             <param name="interface">rs</param>
@@ -377,13 +394,18 @@
 
 
     <!-- Gazebo Sim ROS2 Control -->
-    <xacro:if value="${$(arg enable_gz)}">
+    <xacro:if value="${gz_on}">
       <gazebo>
         <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
           <ros>
             <namespace>$(arg robot_name)</namespace>
           </ros>
-          <parameters>$(find sobit_pro_control)/config/controllers.yaml</parameters>
+          <xacro:unless value="${$(arg merge_dual_servos)}">
+            <parameters>$(find sobit_pro_control)/config/controllers.yaml</parameters>
+          </xacro:unless>
+          <xacro:if value="${$(arg merge_dual_servos)}">
+            <parameters>$(find sobit_pro_control)/config/controllers_merged.yaml</parameters>
+          </xacro:if>
         </plugin>
       </gazebo>
     </xacro:if>
