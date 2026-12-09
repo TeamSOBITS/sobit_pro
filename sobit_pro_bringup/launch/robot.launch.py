@@ -209,12 +209,14 @@ def launch_gz(context, *args, **kwargs):
             'enable_arm'  : enable_arm,
             'enable_hand' : enable_hand,
             'enable_head' : enable_head,
-            # The Isaac USD / MuJoCo MJCF are exported from the merged model (no twin servo joints), so the TF
-            # tree must match. enable_mujoco supersedes enable_gz (ros2_control on MujocoSystemInterface).
-            'enable_gz'   : 'True' if is_sim else 'False',
+            # gz_ros2_control in Gazebo only, as on SOBIT HOME and SOBIT LIGHT (Isaac's controller_manager lives in the
+            # robot USD; MuJoCo's ros2_control runs on MujocoSystemInterface, enable_mujoco)
+            'enable_gz'   : 'True' if enable_gz else 'False',
             'enable_mujoco': 'True' if mujoco else 'False',
             'mujoco_model': mujoco_model,
             'mujoco_headless': mujoco_headless.lower(),
+            # The Isaac USD / MuJoCo MJCF are exported from the merged model (no twin servo joints), so the TF
+            # tree must match
             'merge_dual_servos': 'True' if merged else 'False',
             'robot_name'  : robot_name,
             'head_cam_type': head_cam_type,
