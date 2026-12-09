@@ -149,7 +149,7 @@ ros2 launch sobit_pro_bringup sim_minimal.launch.py head_cam_type:=femtobolt
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
 ### シミュレータの実行方法
-[sim_minimal.launch.py](sobit_pro_bringup/launch/sim_minimal.launch.py)でGazebo Harmonic（`simulator:=gz`，デフォルト），Isaac Sim（`simulator:=isaac`）またはMuJoCo（`simulator:=mujoco`，[MuJoCoでの実行方法](#mujocoでの実行方法)を参照）を起動する．全SOBITSロボット共通の引数（`world_model`，`world_closed`，出現位置，`headless`，`enable_viz`など）は`sobits_sim_worlds.sim_launch`で定義され，SOBIT HOMEやSOBIT LIGHTと同じである（`--show-args`で一覧を確認できる）．`robot.launch.py`自体も同じ`simulator`引数（`none`，`gz`，`isaac`，`mujoco`．デフォルトは`none`）を持つ．旧`enable_gz`引数は廃止され，渡すと起動を中止する．
+[sim_minimal.launch.py](sobit_pro_bringup/launch/sim_minimal.launch.py)でGazebo Harmonic（`simulator:=gz`，デフォルト），Isaac Sim（`simulator:=isaac`）またはMuJoCo（`simulator:=mujoco`，[MuJoCoでの実行方法](#mujocoでの実行方法)を参照）を起動する．全SOBITSロボット共通の引数（`world_model`，`world_closed`，出現位置，`headless`，`enable_viz`など）は`sobits_sim_worlds.sim_launch`で定義され，SOBIT HOMEやSOBIT LIGHTと同じである（`--show-args`で一覧を確認できる）．`robot.launch.py`自体も同じ`simulator`引数（`none`，`gz`，`isaac`，`mujoco`．デフォルトは実機の`none`で，SOBIT HOMEやSOBIT LIGHTと同じ）を持つ．旧`enable_gz`引数は廃止され，渡すと起動を中止する．
 ```sh
 ros2 launch sobit_pro_bringup sim_minimal.launch.py world_model:=rcw2026_arena enable_viz:=rviz
 ```
