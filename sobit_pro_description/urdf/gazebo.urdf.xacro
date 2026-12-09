@@ -53,9 +53,10 @@
               <width>640</width>
               <height>480</height>
             </image>
+            <!-- the Xtion's working range (descriptor range_m): nothing nearer or farther, as on the real one -->
             <clip>
-              <near>0.1</near>
-              <far>10</far>
+              <near>0.8</near>
+              <far>3.5</far>
             </clip>
           </camera>
         </sensor>
