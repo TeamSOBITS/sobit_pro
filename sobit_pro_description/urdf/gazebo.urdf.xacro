@@ -28,8 +28,9 @@
               <height>${height}</height>
               <format>RGB_INT8</format>
             </image>
+            <!-- No near limit on colour: the hand camera sees the fingers 3-7 cm away (a depth-range clip hid them) -->
             <clip>
-              <near>${min(0.1, depth_range[0])}</near>
+              <near>0.01</near>
               <far>10</far>
             </clip>
           </camera>
@@ -55,6 +56,8 @@
               <width>${width}</width>
               <height>${height}</height>
             </image>
+            <!-- depth_range: gz gives -inf nearer than near (the camera housing included) and +inf beyond far;
+                 sim_depth_to_mm turns both into 0, the real camera's no reading -->
             <clip>
               <near>${depth_range[0]}</near>
               <far>${depth_range[1]}</far>
