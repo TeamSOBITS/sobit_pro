@@ -120,12 +120,11 @@ sensors:
         fps: 5
         range_m: [0.07, 0.5]
 
-    # The URDF has no optical frames for the D415 on the top plate, so the streams name its link.
     - name: plate_camera
       frame: plate_top_camera_link
       model: realsense_d415
       color:
-        frame: plate_top_camera_link
+        frame: plate_top_camera_color_optical_frame
         raw_topic: plate_camera/color/image_raw
         compressed_topic: plate_camera/color/image_raw/compressed
         info_topic: plate_camera/color/camera_info
@@ -133,7 +132,7 @@ sensors:
         height: 480
         fps: 30
       depth:
-        frame: plate_top_camera_link
+        frame: plate_top_camera_depth_optical_frame
         raw_topic: plate_camera/depth/image_rect_raw
         compressed_topic: plate_camera/depth/image_rect_raw/compressedDepth
         info_topic: plate_camera/depth/camera_info

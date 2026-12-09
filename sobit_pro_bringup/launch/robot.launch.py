@@ -523,12 +523,12 @@ def launch_gz(context, *args, **kwargs):
 
     # MuJoCo: the descriptor's camera layout. The CameraPlugin publishes colour, raw depth (32FC1 m, in the colour
     # optical frame) and one camera_info; depth/camera_info, depth/points and the compressed transports come from
-    # the ROS side. The top-plate camera has no optical frame in the URDF, so it gets no point cloud.
+    # the ROS side.
     mujoco_cams = [
         # camera,        color flag,            depth flag,             raw depth topic,        points
         ('head_camera',  enable_head_cam_color,  enable_head_cam_depth,  'depth/image_raw',      True),
         ('hand_camera',  enable_hand_cam_color,  enable_hand_cam_depth,  'depth/image_rect_raw', True),
-        ('plate_camera', enable_plate_cam_color, enable_plate_cam_depth, 'depth/image_rect_raw', False),
+        ('plate_camera', enable_plate_cam_color, enable_plate_cam_depth, 'depth/image_rect_raw', True),
     ]
     # Isaac Sim and MuJoCo render depth from the colour camera, so raw depth is already on the colour pixel grid
     # (and carries the colour frame): relay it under the name the RealSense driver gives aligned depth, with the

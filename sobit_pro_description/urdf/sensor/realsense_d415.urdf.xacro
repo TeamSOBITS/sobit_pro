@@ -26,7 +26,7 @@
       <xacro:link_inertial link="${prefix}_base_link" />
     </link>
 
-    <xacro:sensor_d415 parent="${prefix}_base_link" name="${prefix}" use_nominal_extrinsics="false" >
+    <xacro:sensor_d415 parent="${prefix}_base_link" name="${prefix}" use_nominal_extrinsics="true" >
       <origin xyz="0.173245 0.0 -0.02550" rpy="0.0 ${60*M_PI/180} 0.0" />
     </xacro:sensor_d415>
 
