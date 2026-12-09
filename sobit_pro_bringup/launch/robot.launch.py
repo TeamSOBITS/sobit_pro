@@ -531,12 +531,12 @@ def launch_gz(context, *args, **kwargs):
             ))
 
 
-    library_server_launch = IncludeLaunchDescription(
+    action_server_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource([
             PathJoinSubstitution([
                 FindPackageShare('sobit_pro_library'),
                 'launch',
-                'library_server.launch.py'
+                'action_server.launch.py'
             ])
         ]),
         launch_arguments={
@@ -726,7 +726,7 @@ def launch_gz(context, *args, **kwargs):
             ) for action in [
                 *module_controllers,
                 move_base_node,
-                library_server_launch,
+                action_server_launch,
             ]],
             *sim_depth_converters,
             *aligned_depth_relays,
@@ -757,7 +757,7 @@ def launch_gz(context, *args, **kwargs):
             ) for action in [
                 *module_controllers,
                 move_base_node,
-                library_server_launch,
+                action_server_launch,
             ]],
             *sim_depth_converters,
             *mujoco_sensor_nodes,
@@ -779,7 +779,7 @@ def launch_gz(context, *args, **kwargs):
             RegisterEventHandler(
                 event_handler=OnProcessExit(
                     target_action=joint_state_broadcaster,
-                    on_exit=library_server_launch,
+                    on_exit=action_server_launch,
                 )
             ),
             *([urg_node] if enable_lidar else []),
@@ -813,7 +813,7 @@ def launch_gz(context, *args, **kwargs):
             RegisterEventHandler(
                 event_handler=OnProcessExit(
                     target_action=joint_state_broadcaster,
-                    on_exit=library_server_launch,
+                    on_exit=action_server_launch,
                 )
             ),
             robot_state_publisher_node,
