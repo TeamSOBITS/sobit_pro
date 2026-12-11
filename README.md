@@ -159,33 +159,35 @@ ros2 launch sobit_pro_bringup sim_minimal.launch.py world_model:=rcw2026_arena e
 
 ### MuJoCoでの実行方法
 
-MuJoCoは[mujoco_ros2_control](https://github.com/ros-controls/mujoco_ros2_control)（`ros-jazzy-mujoco-ros2-control`，rosdepでインストール）によりコンテナ内で動作するため，ホスト側の準備は不要である．
-1つのプロセスがMuJoCo，Simulateウィンドウ，`controller_manager`を担い，`/clock`も配信する．
+MuJoCoはSOBITS版の[mujoco_ros2_control](https://github.com/ros-controls/mujoco_ros2_control)（ブランチ`feat/runtime-spawn`，ソースからビルド．`ros-jazzy-mujoco-ros2-control`のリリースには`mujoco_sim_server`がない）によりコンテナ内で動作するため，ホスト側の準備は不要である．
+ワールドが先，ロボットは後：`mujoco_sim_server`（sobits_sim_worldsの`sim_world.launch.py`）がワールドを読み込み，物理を進め，`/clock`を配信し，`/mujoco_sim_server`で`simulation_interfaces`を提供する．`robot.launch.py simulator:=mujoco`がロボットのMJCFをそこへ出現させて自身の`controller_manager`を動かし，終了時にロボットを削除する．Simulateウィンドウはない．ロボットのカメラかビューア（`enable_viz`）で確認する．
 
 ```sh
+# ワールドとロボットを一緒に起動
 ros2 launch sobit_pro_bringup sim_minimal.launch.py simulator:=mujoco world_model:=rcw2026_arena
 
-# Simulateウィンドウなし
-ros2 launch sobit_pro_bringup sim_minimal.launch.py simulator:=mujoco world_model:=rcw2026_arena headless:=true
+# ワールドを先に，ロボットを後から（同じワールドで停止・再起動できる）
+ros2 launch sobits_sim_worlds sim_world.launch.py simulator:=mujoco world:=rcw2026_arena
+ros2 launch sobit_pro_bringup robot.launch.py simulator:=mujoco mujoco_robot:=<asset_root>/mjcf/robots/sobit_pro/sobit_pro.xml
 ```
 
-起動時に，`sobits_sim_worlds`がワールドのMJCF（`<asset_root>/mjcf/<world>[_closed]/`）とロボットのMJCF（`<asset_root>/mjcf/robots/sobit_pro/sobit_pro.xml`）を出現位置で結合し，ワールドと同じディレクトリに`scene_sobit_pro.xml`を生成する．これを`robot.launch.py simulator:=mujoco mujoco_model:=<scene>`が読み込む．
+`sim_minimal`は`sim_world.launch.py`をワールド（`<asset_root>/mjcf/<world>[_closed]/`）で，`robot.launch.py`をロボットのMJCF（`<asset_root>/mjcf/robots/sobit_pro/sobit_pro.xml`）と出現位置で起動する．
 ロボットのMJCFはurdf2usd_rosがIsaac用USD（デュアルサーボ統合済み）から出力し（`scripts/usd2mjcf.py --robot sobit_pro`，MuJoCo専用の設定は`config/sobit_pro.yaml`の`mjcf:`），`sobits_sim_worlds/scripts/import_robot_assets.py --robot sobit_pro`で`export/`にコピーする．
 
-[mujoco_minimal.launch.py](sobit_pro_bringup/launch/include/mujoco_minimal.launch.py)は出現位置，モジュール・センサの引数（Isaacと同様に`enable_hand_cam_*`・`enable_plate_cam_*`を含み，`head_cam_type`はない．MJCFはXtionを持つ），`enable_viz`，`world_model`，`world_closed`，`asset_root`（Isaacと同じ），`headless`を持つ．
+[mujoco_minimal.launch.py](sobit_pro_bringup/launch/include/mujoco_minimal.launch.py)は出現位置，モジュール・センサの引数（Isaacと同様に`enable_hand_cam_*`・`enable_plate_cam_*`を含み，`head_cam_type`はない．MJCFはXtionを持つ），`enable_viz`，`world_model`，`world_closed`，`asset_root`（Isaacと同じ）を持つ．
 
-URDFの`ros2_control`ブロックは`MujocoSystemInterface`に切り替わり（`simulator:=mujoco`，Isaacと同じく`merge_dual_servos:=true`），各ジョイントは同名のMJCFアクチュエータを駆動する．コントローラはGazeboと同じ6つ（`controllers_merged.yaml`）．スワーブ台車は実機と同様に`sobit_pro_control`が`cmd_vel`をステアの軌道（位置アクチュエータ）とホイール速度（速度アクチュエータ）に変換する．`angular.z`はREP-103の符号のまま（Gazeboのような反転はない）．
-カメラとLiDARのプラグインはトピック，フレーム，周期を[mujoco_plugins.yaml](sobit_pro_bringup/config/mujoco_plugins.yaml)から読み込む（トピックは`sobit_pro.robot.yaml`に従う）．無効にしたカメラは要求時のみ描画され（`policy: polled`），`enable_lidar:=false`でLiDARプラグインは読み込まれない．
+URDFの`ros2_control`ブロックは`MujocoRemoteSystem`（サーバ内の出現したロボットと関節状態・位置／速度指令をやり取りする）に切り替わり（`simulator:=mujoco`，Isaacと同じく`merge_dual_servos:=true`），各ジョイントは同名のMJCFアクチュエータを駆動する．コントローラはGazeboと同じ6つ（`controllers_merged.yaml`）．スワーブ台車は実機と同様に`sobit_pro_control`が`cmd_vel`をステアの軌道（位置アクチュエータ）とホイール速度（速度アクチュエータ）に変換する．`angular.z`はREP-103の符号のまま（Gazeboのような反転はない）．
+出現前に，[mujoco_plugins.yaml](sobit_pro_bringup/config/mujoco_plugins.yaml)（トピックは`sobit_pro.robot.yaml`に従う）のカメラとLiDARのトピックとフレームをサーバに設定する．無効にしたカメラは要求時のみ描画される（`policy: polled`）．LiDARは`enable_lidar`に関わらず配信され，カメラはすべてワールドの`camera_rate`（`sim_world.launch.py`）で描画される．
 
 **既知の違い**：
 
 - MJCFのステアサーボのトルクはURDFのシミュレーション用100倍ではなくXM430-W350のストールトルク（4.1 N m）である．100倍のままではステアの急な指令で台車が転倒した．このトルク制限下ではステアサーボ（USDのゲイン2865 / 286.5）が90°の向き替えで関節限界付近まで行き過ぎ，約2 sで収束するため，進行方向の変更（例：xからy）ではホイールが回り始めるまでGazeboと同様に約2.4 sかかる．向きが揃った後は指令どおりの速度で走行する．
-- `mujoco/ground_truth`（`nav_msgs/Odometry`，フレーム`odom`）：物理エンジンから直接得た自由ボディ（`base_footprint`ではなく`plate_bottom_link`）の位置と速度（ホイールオドメトリ`odom`とは別）．
+- `mujoco/ground_truth`（`nav_msgs/Odometry`，フレーム`world`，子フレームは`base_footprint`ではなく自由ボディ`plate_bottom_link`）：物理エンジンから直接得た位置と速度（子フレーム表現．ホイールオドメトリ`odom`とは別）．
 - `<cam>/depth/image_raw`は実機のドライバと同じ`16UC1`（ミリメートル）で，フレームはカラーの光学フレームである（1つのMuJoCoカメラがカラーとデプスを描画するため）．MuJoCoは`32FC1`（メートル）を`depth/image_float`に描画し，`sobits_sim_worlds`の`sim_depth_to_mm`が実機のカメラと同様に距離範囲（記述子の`range_m`）外を0として変換して配信する（GazeboとIsaacも同様）．そのため`compressedDepth`は可逆である．`<cam>/depth/camera_info`はカラーのものを中継し，`depth/points`は3台とも`depth_image_proc`で生成する．
 - MuJoCoとIsaac Simでは，`<cam>/aligned_depth_to_color/image_raw`と`<cam>/aligned_depth_to_color/camera_info`（頭部，ハンド，プレート）を生のデプスとカラーの`camera_info`の中継として配信する．どちらのシミュレータもカラーカメラからデプスを描画するため，生のデプスはすでにカラー画像の画素グリッド上にある．カラー画像の画素でデプスを参照する場合に使うこと．Gazeboも同様に配信する（デプスはカラーに位置合わせ済み）．
-- CameraPluginは全カメラ共通の1つのレート（10 Hz）である．3台とも有効だと描画が律速となりそれぞれ約5 Hz，頭部カメラのみなら約9 Hzとなる．
+- 全カメラをワールドの`camera_rate`で描画する．実際のレートは描画で決まる．
 - LiDARは実機のHokuyo UST-20LXの値を実機ドライバの設定範囲（±90°）で再現した`mujoco.plugin.lidar`センサで，Gazeboと同じ（721本，0.25°刻み，±1.5708 rad，0.06〜20 m，10 Hz．実機は40 Hz），トピック`scan`，`scan/points`なし．検出なしは`-1`となる．
-- 指のmimicジョイントはMJCFの等式拘束で`hand_joint`に従う．状態のみ登録しているため，起動時の`Unable to find the actuator 'hand_*'`の警告は想定どおりである．
+- 指のmimicジョイントはMJCFの等式拘束で`hand_joint`に従う．状態のみ登録している．
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 

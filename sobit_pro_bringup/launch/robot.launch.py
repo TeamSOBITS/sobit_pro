@@ -4,14 +4,13 @@ from ament_index_python.packages import get_package_share_directory
 from launch_ros.actions import Node
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, RegisterEventHandler, IncludeLaunchDescription, Shutdown
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, RegisterEventHandler, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
 from launch.event_handlers import OnProcessExit, OnProcessStart
 
 import xacro
-import yaml
 
 
 
@@ -31,29 +30,6 @@ def _descriptor_depth_ranges(robot_id):
     from sobits_robot_descriptor import load
     return {cam.name: tuple(cam.depth.range_m) for cam in load(robot_id).cameras
             if cam.depth and cam.depth.range_m}
-
-
-def _mujoco_plugin_params(path, robot_name, cameras_on, enable_lidar, frame_prefix):
-    """mujoco_plugins.yaml with the enable_* flags applied: the CameraPlugin renders every MJCF
-    camera, so disabled ones are only polled; the lidar plugin is dropped without the lidar."""
-    with open(path) as f:
-        params = yaml.safe_load(f)['/**']['ros__parameters']
-    plugins = params['mujoco_plugins']
-    for cam, on in cameras_on.items():
-        plugins['cameras'][cam]['policy'] = 'streaming' if on else 'polled'
-    if not enable_lidar:
-        del plugins['lidars']
-    for label in plugins.values():
-        for sensor in label.values():
-            if isinstance(sensor, dict):
-                sensor['frame_name'] = frame_prefix + sensor['frame_name']
-                # The plugin renders 32FC1 depth: to the float topic, converted to the descriptor's raw topic
-                if 'depth_topic' in sensor:
-                    sensor['depth_topic'] = sim_depth_float_topic(sensor['depth_topic'])
-                # Relative topics would land under /<robot_name>/<label>/
-                for key in [k for k in sensor if k.endswith('topic')]:
-                    sensor[key] = f'/{robot_name}/{sensor[key]}'
-    return params
 
 
 # Head camera models (one sobit_pro_description/urdf/sensor/camera_head_<type>.urdf.xacro each) and the URDF
@@ -89,12 +65,10 @@ def generate_launch_description():
     arg_simulator = DeclareLaunchArgument(
         'simulator', default_value='none',
         description="none (real hardware) | gz | isaac (started externally) | mujoco")
-    arg_mujoco_model = DeclareLaunchArgument(
-        'mujoco_model', default_value='',
-        description='simulator:=mujoco only: absolute path of the MJCF scene (world + robot)')
-    arg_mujoco_headless = DeclareLaunchArgument(
-        'mujoco_headless', default_value='false',
-        description='simulator:=mujoco only: run without the Simulate window')
+    arg_mujoco_robot = DeclareLaunchArgument(
+        'mujoco_robot', default_value='',
+        description='simulator:=mujoco only: robot MJCF spawned into the running mujoco_sim_server '
+                    '(sobits_sim_worlds sim_world.launch.py)')
     arg_mujoco_plugins_config = DeclareLaunchArgument(
         'mujoco_plugins_config', default_value='',
         description="simulator:=mujoco only: plugins YAML ('' = this package's config/mujoco_plugins.yaml)")
@@ -126,8 +100,7 @@ def generate_launch_description():
         arg_robot_coords_z,
         arg_robot_coords_Y,
         arg_simulator,
-        arg_mujoco_model,
-        arg_mujoco_headless,
+        arg_mujoco_robot,
         arg_mujoco_plugins_config,
         arg_enable_tf_prefix,
         arg_enable_mobile_base,
@@ -171,8 +144,7 @@ def launch_gz(context, *args, **kwargs):
     enable_hand_cam_depth = _bool(LaunchConfiguration('enable_hand_cam_depth').perform(context))
     enable_plate_cam_color = _bool(LaunchConfiguration('enable_plate_cam_color').perform(context))
     enable_plate_cam_depth = _bool(LaunchConfiguration('enable_plate_cam_depth').perform(context))
-    mujoco_model = LaunchConfiguration('mujoco_model').perform(context)
-    mujoco_headless = _bool(LaunchConfiguration('mujoco_headless').perform(context))
+    mujoco_robot = LaunchConfiguration('mujoco_robot').perform(context)
 
     use_serial_urg = _bool(LaunchConfiguration('use_serial_urg').perform(context))
 
@@ -187,8 +159,8 @@ def launch_gz(context, *args, **kwargs):
     if head_cam_type not in HEAD_CAM_TYPES:
         print(f"Unknown head_cam_type '{head_cam_type}'. Use one of: {', '.join(HEAD_CAM_TYPES)}.")
         exit(1)
-    if simulator == 'mujoco' and not os.path.isfile(mujoco_model):
-        print(f"simulator:=mujoco needs mujoco_model:=<scene.xml>; '{mujoco_model}' does not exist.")
+    if simulator == 'mujoco' and not os.path.isfile(mujoco_robot):
+        print(f"simulator:=mujoco needs mujoco_robot:=<robot.xml>; '{mujoco_robot}' does not exist.")
         exit(1)
     enable_gz = simulator == 'gz'
     is_sim = simulator in ('gz', 'isaac', 'mujoco')
@@ -213,8 +185,6 @@ def launch_gz(context, *args, **kwargs):
             # the ros2_control hardware: gz_ros2_control in Gazebo, MujocoSystemInterface in MuJoCo, else the real
             # hardware (Isaac's controller_manager lives in the robot USD)
             'simulator'   : simulator,
-            'mujoco_model': mujoco_model,
-            'mujoco_headless': 'true' if mujoco_headless else 'false',
             # The Isaac USD / MuJoCo MJCF are exported from the merged model (no twin servo joints), so the TF
             # tree must match
             'merge_dual_servos': 'True' if merged else 'False',
@@ -682,31 +652,33 @@ def launch_gz(context, *args, **kwargs):
                     output='log',
                 ))
 
-        # Patched controller_manager hosting MuJoCo (+ Simulate window); publishes /clock
         mujoco_plugins_config = (LaunchConfiguration('mujoco_plugins_config').perform(context)
                                  or os.path.join(get_package_share_directory(
                                      'sobit_pro_bringup'), 'config', 'mujoco_plugins.yaml'))
         mujoco_control_node = Node(
-            package='mujoco_ros2_control',
+            package='controller_manager',
             executable='ros2_control_node',
             name='controller_manager',
             namespace=robot_name,
             parameters=[
                 os.path.join(get_package_share_directory('sobit_pro_control'), 'config', 'controllers_merged.yaml'),
                 {'use_sim_time': True},
-                _mujoco_plugin_params(
-                    mujoco_plugins_config,
-                    robot_name,
-                    {cam: (color_on or depth_on) for cam, color_on, depth_on, _ in sim_cams},
-                    enable_lidar,
-                    tf_prefix),
             ],
             remappings=[
                 ('controller_manager/robot_description', 'robot_description'),
             ],
             output='both',
-            on_exit=Shutdown(),
         )
+        from sobits_sim_worlds import sim_launch
+        # Spawns the robot into the running mujoco_sim_server (deleted again on exit); the controller_manager
+        # reaches it through MujocoRemoteSystem
+        mujoco_spawn = sim_launch.mujoco_robot(
+            robot_name, mujoco_robot,
+            tuple(LaunchConfiguration(a).perform(context) for a in sim_launch.POSE_ARGS),
+            mujoco_plugins_config,
+            {cam: (color_on or depth_on) for cam, color_on, depth_on, _ in sim_cams},
+            tf_prefix,
+            sim_depth_float_topic)
 
     # Only the controllers of enabled modules (the hand is on the arm)
     module_controllers = [c for c, on in ((head_trajectory_controller, enable_head),
@@ -740,6 +712,7 @@ def launch_gz(context, *args, **kwargs):
         # 'robot_description' and the spawners don't pile up.
         return [
             robot_state_publisher_node,
+            mujoco_spawn,
             RegisterEventHandler(
                 event_handler=OnProcessStart(
                     target_action=robot_state_publisher_node,

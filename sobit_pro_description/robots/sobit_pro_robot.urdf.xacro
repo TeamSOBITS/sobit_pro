@@ -48,11 +48,9 @@
 
   <!-- Add variables -->
   <!-- none | gz | isaac | mujoco (robot.launch.py's simulator): picks the ros2_control hardware, gz_ros2_control in
-       Gazebo, MujocoSystemInterface in MuJoCo, else the real hardware (Isaac runs its own controller_manager from
-       the robot USD); mujoco_model = absolute scene.xml -->
+       Gazebo, MujocoRemoteSystem in MuJoCo (the robot spawned into mujoco_sim_server), else the real hardware (Isaac
+       runs its own controller_manager from the robot USD) -->
   <xacro:arg name="simulator"                 default="none" />
-  <xacro:arg name="mujoco_model"              default="" />
-  <xacro:arg name="mujoco_headless"           default="false" />
   <xacro:arg name="enable_lidar"           default="True" />
   <xacro:arg name="enable_head_cam_color"  default="True" />
   <xacro:arg name="enable_head_cam_depth"  default="True" />
