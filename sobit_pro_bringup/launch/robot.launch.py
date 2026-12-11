@@ -676,9 +676,9 @@ def launch_gz(context, *args, **kwargs):
             robot_name, mujoco_robot,
             tuple(LaunchConfiguration(a).perform(context) for a in sim_launch.POSE_ARGS),
             mujoco_plugins_config,
-            {cam: (color_on or depth_on) for cam, color_on, depth_on, _ in sim_cams},
+            {cam: (color_on, depth_on) for cam, color_on, depth_on, _ in sim_cams},
             tf_prefix,
-            sim_depth_float_topic)
+            sim_depth_float_topic, lidars_on=enable_lidar)
 
     # Only the controllers of enabled modules (the hand is on the arm)
     module_controllers = [c for c, on in ((head_trajectory_controller, enable_head),
