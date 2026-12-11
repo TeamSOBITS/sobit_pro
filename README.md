@@ -174,7 +174,7 @@ ros2 launch sobit_pro_bringup robot.launch.py simulator:=mujoco mujoco_robot:=<a
 `sim_minimal`は`sim_world.launch.py`をワールド（`<asset_root>/mjcf/<world>[_closed]/`）で，`robot.launch.py`をロボットのMJCF（`<asset_root>/mjcf/robots/sobit_pro/sobit_pro.xml`）と出現位置で起動する．
 ロボットのMJCFはurdf2usd_rosがIsaac用USD（デュアルサーボ統合済み）から出力し（`scripts/usd2mjcf.py --robot sobit_pro`，MuJoCo専用の設定は`config/sobit_pro.yaml`の`mjcf:`），`sobits_sim_worlds/scripts/import_robot_assets.py --robot sobit_pro`で`export/`にコピーする．
 
-[mujoco_minimal.launch.py](sobit_pro_bringup/launch/include/mujoco_minimal.launch.py)は出現位置，モジュール・センサの引数（Isaacと同様に`enable_hand_cam_*`・`enable_plate_cam_*`を含み，`head_cam_type`はない．MJCFはXtionを持つ），`enable_viz`，`world_model`，`world_closed`，`asset_root`（Isaacと同じ）を持つ．
+[sim_minimal.launch.py](sobit_pro_bringup/launch/sim_minimal.launch.py) `simulator:=mujoco`は出現位置，モジュール・センサの引数（Isaacと同様に`enable_hand_cam_*`・`enable_plate_cam_*`を含み，`head_cam_type`はない．MJCFはXtionを持つ），`enable_viz`，`world_model`，`world_closed`，`asset_root`（Isaacと同じ）を持つ．
 
 URDFの`ros2_control`ブロックは`MujocoRemoteSystem`（サーバ内の出現したロボットと関節状態・位置／速度指令をやり取りする）に切り替わり（`simulator:=mujoco`，Isaacと同じく`merge_dual_servos:=true`），各ジョイントは同名のMJCFアクチュエータを駆動する．コントローラはGazeboと同じ6つ（`controllers_merged.yaml`）．スワーブ台車は実機と同様に`sobit_pro_control`が`cmd_vel`をステアの軌道（位置アクチュエータ）とホイール速度（速度アクチュエータ）に変換する．`angular.z`はREP-103の符号のまま（Gazeboのような反転はない）．
 出現前に，[mujoco_plugins.yaml](sobit_pro_bringup/config/mujoco_plugins.yaml)（トピックは`sobit_pro.robot.yaml`に従う）のカメラとLiDARのトピックとフレームをサーバに設定する．無効にしたカメラは要求時のみ描画される（`policy: polled`）．LiDARは`enable_lidar`に関わらず配信され，カメラはすべてワールドの`camera_rate`（`sim_world.launch.py`）で描画される．
