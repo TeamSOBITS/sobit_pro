@@ -528,9 +528,6 @@ def launch_gz(context, *args, **kwargs):
         parameters=[
             {"use_sim_time": is_sim},
             {"tf_prefix_enable": enable_tf_prefix},
-            # The gz model's wheel joint axes make rotation come out opposite to REP-103 (+z should
-            # be CCW), so flip angular.z there; Isaac follows the URDF axes like the real robot.
-            {"angular_z_sign": -1.0 if simulator == 'gz' else 1.0},
         ],
         output="screen",
     )
