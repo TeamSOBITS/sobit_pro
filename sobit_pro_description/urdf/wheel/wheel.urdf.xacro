@@ -83,7 +83,10 @@
       <collision>
         <origin xyz="-${0.0055+0.029/2} 0.0 0.0" rpy="${M_PI/2} 0.0 ${M_PI+M_PI/2.0}" />
         <geometry>
-          <cylinder radius="${0.144/2}" length="0.029"/>
+          <!-- Simulators: a sphere, one floor contact at the tread centre (a cylinder touches at both tyre edges in
+               Gazebo and Isaac Sim, which scrub in a spin); the real robot's tyre for MoveIt -->
+          <xacro:if value="${'$(arg simulator)' != 'none'}"><sphere radius="${0.144/2}"/></xacro:if>
+          <xacro:unless value="${'$(arg simulator)' != 'none'}"><cylinder radius="${0.144/2}" length="0.029"/></xacro:unless>
         </geometry>
       </collision>
       <xacro:link_inertial link="wheel_${prefix}_drive_link" />
