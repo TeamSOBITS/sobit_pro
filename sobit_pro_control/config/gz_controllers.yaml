@@ -1,0 +1,6 @@
+# Gazebo only, loaded after controllers(_merged).yaml. gz_ros2_control moves a position joint at 0.1 (its gain;
+# gzserver's ROS context ignores a gz_ros_control parameter) x update_rate x error: at 10 Hz a steer quarter turn
+# took about 2 s; at 100 Hz (as Isaac Sim and SOBIT LIGHT in gz) about 0.4 s.
+/**/controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz

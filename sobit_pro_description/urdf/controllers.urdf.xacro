@@ -402,6 +402,7 @@
           <xacro:if value="${$(arg merge_dual_servos)}">
             <parameters>$(find sobit_pro_control)/config/controllers_merged.yaml</parameters>
           </xacro:if>
+          <parameters>$(find sobit_pro_control)/config/gz_controllers.yaml</parameters>
         </plugin>
       </gazebo>
     </xacro:if>
