@@ -10,7 +10,7 @@
         </xacro:if>
         <!-- Joints map to the MJCF actuators of the same name (merged dual servos) -->
         <xacro:if value="${mujoco_on}">
-          <plugin>mujoco_ros2_control/MujocoRemoteSystem</plugin>
+          <plugin>mujoco_ros2_control/SimEntitySystem</plugin>
           <!-- The robot spawned into the running mujoco_sim_server (robot.launch.py, sim_entity.py); the server owns its
                keyframe, ground truth (<ns>/mujoco/ground_truth), cameras and lidars -->
           <param name="entity">${robot_name}</param>

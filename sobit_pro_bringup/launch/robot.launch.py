@@ -668,7 +668,7 @@ def launch_gz(context, *args, **kwargs):
         )
         from sobits_sim_worlds import sim_launch
         # Spawns the robot into the running mujoco_sim_server (deleted again on exit); the controller_manager
-        # reaches it through MujocoRemoteSystem
+        # reaches it through SimEntitySystem
         mujoco_spawn = sim_launch.mujoco_robot(
             robot_name, mujoco_robot,
             tuple(LaunchConfiguration(a).perform(context) for a in sim_launch.POSE_ARGS),
