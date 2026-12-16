@@ -50,6 +50,10 @@ groups:
       - hand_finger_r_joint
     joints:
       - hand_joint
+    # hand_joint [rad]: -pi/2 open .. 0 closed (URDF limits); states 0.02 inside, as ee_rig's 'upper' / 'lower'
+    states:
+      open: {hand_joint: -1.5508}
+      close: {hand_joint: -0.02}
 
 # Swerve base: sobit_pro_control turns cmd_vel into steer trajectories and wheel velocities.
 mobile_base:
