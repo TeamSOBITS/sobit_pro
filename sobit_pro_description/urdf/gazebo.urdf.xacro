@@ -5,7 +5,8 @@
        one FOV and pixel grid, so depth is on the colour pixel grid (as in Isaac Sim and MuJoCo and as the real head
        drivers run). gz topics <robot_name>/<cam>/color (+ camera_info) and <cam>/depth/image (+ depth/camera_info:
        own subtree so the depth sensor keeps its camera_info off the colour one); robot.launch.py bridges them under
-       the descriptor's names. depth_range [m]: the working range, nothing nearer or farther (clip). -->
+       the descriptor's names. depth_range [m]: the working range; nothing farther (clip), near 0.01 m on every
+       camera as in Isaac and MuJoCo, sim_depth_to_mm drops depth nearer than the range (0, as the real camera). -->
   <xacro:macro name="registered_rgbd_camera"
                params="robot_name cam frame width height fps hfov depth_range enable_color:=True enable_depth:=True">
     <xacro:if value="${enable_color}">
@@ -56,10 +57,10 @@
               <width>${width}</width>
               <height>${height}</height>
             </image>
-            <!-- depth_range: gz gives -inf nearer than near (the camera housing included) and +inf beyond far;
-                 sim_depth_to_mm turns both into 0, the real camera's no reading -->
+            <!-- gz gives -inf nearer than near and +inf beyond far; sim_depth_to_mm turns both, and depth nearer
+                 than depth_range[0], into 0: the real camera's no reading -->
             <clip>
-              <near>${depth_range[0]}</near>
+              <near>0.01</near>
               <far>${depth_range[1]}</far>
             </clip>
           </camera>
