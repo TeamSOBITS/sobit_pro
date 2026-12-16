@@ -5,10 +5,10 @@
        one FOV and pixel grid, so depth is on the colour pixel grid (as in Isaac Sim and MuJoCo and as the real head
        drivers run). gz topics <robot_name>/<cam>/color (+ camera_info) and <cam>/depth/image (+ depth/camera_info:
        own subtree so the depth sensor keeps its camera_info off the colour one); robot.launch.py bridges them under
-       the descriptor's names. depth_range [m]: the working range; nothing farther (clip), near 0.01 m on every
-       camera as in Isaac and MuJoCo, sim_depth_to_mm drops depth nearer than the range (0, as the real camera). -->
+       the descriptor's names. depth_range [m]: the working range; nothing farther (clip), near 0.01 m (depth_near) as
+       in Isaac and MuJoCo, sim_depth_to_mm drops depth nearer than the range (0, as the real camera). -->
   <xacro:macro name="registered_rgbd_camera"
-               params="robot_name cam frame width height fps hfov depth_range enable_color:=True enable_depth:=True">
+               params="robot_name cam frame width height fps hfov depth_range depth_near:=0.01 enable_color:=True enable_depth:=True">
     <xacro:if value="${enable_color}">
       <gazebo reference="${frame}">
         <sensor name="${cam}_color" type="camera">
@@ -60,7 +60,7 @@
             <!-- gz gives -inf nearer than near and +inf beyond far; sim_depth_to_mm turns both, and depth nearer
                  than depth_range[0], into 0: the real camera's no reading -->
             <clip>
-              <near>0.01</near>
+              <near>${depth_near}</near>
               <far>${depth_range[1]}</far>
             </clip>
           </camera>
@@ -95,9 +95,10 @@
       width="848" height="480" fps="5" hfov="1.51844" depth_range="${(0.07, 0.5)}"
       enable_color="${enable_hand_cam_color}" enable_depth="${enable_hand_cam_depth}" />
 
-    <!-- Top-plate camera: RealSense D415, 640x480 at 30 fps, 65 deg (datasheet, as Isaac), 0.3-10 m -->
+    <!-- Top-plate camera: RealSense D415, 640x480 at 30 fps, 65 deg (datasheet, as Isaac), 0.3-10 m. depth_near 0.05:
+         gz depth draws the inside of the meshes round the lens (2-5 cm; colour culls them), at 0.01 every pixel was -inf -->
     <xacro:registered_rgbd_camera robot_name="${robot_name}" cam="plate_camera" frame="plate_top_camera_color_optical_frame"
-      width="640" height="480" fps="30" hfov="1.13446" depth_range="${(0.3, 10.0)}"
+      width="640" height="480" fps="30" hfov="1.13446" depth_range="${(0.3, 10.0)}" depth_near="0.05"
       enable_color="${enable_plate_cam_color}" enable_depth="${enable_plate_cam_depth}" />
 
     <!-- Sensor - LiDAR: the values of the real one (Hokuyo UST-20LX: 0.25 deg steps, 0.06-20 m) over the +-90 deg
