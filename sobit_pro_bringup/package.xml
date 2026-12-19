@@ -26,6 +26,18 @@
   <exec_depend>orbbec_camera</exec_depend>
   <!-- Real hand (D405) and top-plate (D415) cameras -->
   <exec_depend>realsense2_camera</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rclcpp_components</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>ros_gz_bridge</exec_depend>
+  <exec_depend>ros_gz_sim</exec_depend>
+  <exec_depend>sobit_pro_description</exec_depend>
+  <exec_depend>sobits_robot_descriptor</exec_depend>
+  <exec_depend>urg_node</exec_depend>
+  <exec_depend>xacro</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

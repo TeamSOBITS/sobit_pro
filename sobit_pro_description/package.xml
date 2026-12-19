@@ -13,6 +13,15 @@
   <exec_depend>orbbec_description</exec_depend>
   <!-- Hand (D405) and top-plate (D415) cameras -->
   <exec_depend>realsense2_description</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>joint_state_publisher</exec_depend>
+  <exec_depend>joint_state_publisher_gui</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <exec_depend>urg_node</exec_depend>
+  <exec_depend>xacro</exec_depend>
 
   <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>python3-yaml</test_depend>
