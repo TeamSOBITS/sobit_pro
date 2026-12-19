@@ -10,6 +10,7 @@ cd ..
 # Download required packages for SOBIT PRO
 ros_packages=(
     "sobits_interfaces"
+    "sobits_robot_descriptor"
     "dynamixel_hardware"
     "orbbecsdk_ros2" \
     "realsense_ros" \
