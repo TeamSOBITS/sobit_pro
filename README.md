@@ -127,7 +127,7 @@ SOBITSが開発した4輪独立ステアリング駆動式のモバイルマニ�
 <!-- 実行・操作方法 -->
 ## 実行・操作方法
 
-実機のロボットを起動する場合は[real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py)を実行する．`enable_viz:=rviz`（または`rerun`，`foxglove`）で[sobits_viz](https://github.com/TeamSOBITS/sobits_viz)のビューアも起動する．
+実機のロボットを起動する場合は[real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py)を実行する．`enable_viz:=rviz`（または`rerun`，`foxglove`）で[sobits_viz](https://github.com/TeamSOBITS/sobits_viz)のビューアも起動する（sobits_vizは`install.sh`ではcloneされないため，先にワークスペースの`src`にcloneしておく）．
 ```sh
 ros2 launch sobit_pro_bringup real_minimal.launch.py head_cam_type:=xtion enable_viz:=rviz
 ```
@@ -154,12 +154,14 @@ ros2 launch sobit_pro_bringup sim_minimal.launch.py head_cam_type:=femtobolt
 ros2 launch sobit_pro_bringup sim_minimal.launch.py world_model:=rcw2026_arena enable_viz:=rviz
 ```
 
+Isaac Simの場合は，先にホスト側でランナーを起動し（`~/colcon_ws/src/urdf2usd_ros/scripts/isaac_sim.sh`．ホスト側の準備は[sobits_sim_worldsのREADME](https://github.com/TeamSOBITS/sobits_sim_worlds/blob/jazzy-devel/README.ja.md#isaac-sim)を参照），`sim_minimal.launch.py simulator:=isaac`を実行する．ワールドの読み込み，`<asset_root>/usd/robots/sobit_pro/sobit_pro.usd`（または`robot_usd`）の出現，ROS側の起動まで自動で行われる．`spawn_only:=true`ではIsaac GUIで開いているワールドをそのまま使い，`wait_timeout`（デフォルト`120`）はランナーを待つ秒数である．センサの引数を`false`にすると，Isaac内でもそのセンサが無効になる．
+
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
 
 ### MuJoCoでの実行方法
 
-MuJoCoはSOBITS版の[mujoco_ros2_control](https://github.com/ros-controls/mujoco_ros2_control)（ブランチ`feat/runtime-spawn`，ソースからビルド．`ros-jazzy-mujoco-ros2-control`のリリースには`mujoco_sim_server`がない）によりコンテナ内で動作するため，ホスト側の準備は不要である．
+MuJoCoはSOBITS版の[mujoco_ros2_control](https://github.com/TeamSOBITS/mujoco_ros2_control)（ブランチ`main`，sobits_sim_worldsの`install.sh`がcloneしてソースからビルド．`ros-jazzy-mujoco-ros2-control`のリリースには`mujoco_sim_server`がない）によりコンテナ内で動作するため，ホスト側の準備は不要である．
 ワールドが先，ロボットは後：`mujoco_sim_server`（sobits_sim_worldsの`sim_world.launch.py`）がワールドを読み込み，物理を進め，`/clock`を配信し，`/mujoco_sim_server`で`simulation_interfaces`を提供する．`robot.launch.py simulator:=mujoco`がロボットのMJCFをそこへ出現させて自身の`controller_manager`を動かし，終了時にロボットを削除する．Simulateウィンドウはない．ロボットのカメラかビューア（`enable_viz`）で確認する．
 
 ```sh
@@ -174,10 +176,10 @@ ros2 launch sobit_pro_bringup robot.launch.py simulator:=mujoco mujoco_robot:=<a
 `sim_minimal`は`sim_world.launch.py`をワールド（`<asset_root>/mjcf/<world>[_closed]/`）で，`robot.launch.py`をロボットのMJCF（`<asset_root>/mjcf/robots/sobit_pro/sobit_pro.xml`）と出現位置で起動する．
 ロボットのMJCFはurdf2usd_rosがIsaac用USD（デュアルサーボ統合済み）から出力し（`scripts/usd2mjcf.py --robot sobit_pro`，MuJoCo専用の設定は`config/sobit_pro.yaml`の`mjcf:`），`sobits_sim_worlds/scripts/import_robot_assets.py --robot sobit_pro`で`export/`にコピーする．
 
-[sim_minimal.launch.py](sobit_pro_bringup/launch/sim_minimal.launch.py) `simulator:=mujoco`は出現位置，モジュール・センサの引数（Isaacと同様に`enable_hand_cam_*`・`enable_plate_cam_*`を含み，`head_cam_type`はない．MJCFはXtionを持つ），`enable_viz`，`world_model`，`world_closed`，`asset_root`（Isaacと同じ）を持つ．
+[sim_minimal.launch.py](sobit_pro_bringup/launch/sim_minimal.launch.py) `simulator:=mujoco`は出現位置，モジュール・センサの引数（Isaacと同様に`enable_hand_cam_*`・`enable_plate_cam_*`を含み，`head_cam_type`はない．MJCFはXtionを持つ），`enable_viz`，`world_model`，`world_closed`，`asset_root`（Isaacと同じ），`robot_mjcf`（空の場合は`<asset_root>/mjcf/robots/sobit_pro/sobit_pro.xml`），`mujoco_plugins_config`（空の場合は[mujoco_plugins.yaml](sobit_pro_bringup/config/mujoco_plugins.yaml)）を持つ．
 
 URDFの`ros2_control`ブロックは`SimEntitySystem`（サーバ内の出現したロボットと関節状態・位置／速度指令をやり取りする）に切り替わり（`simulator:=mujoco`，Isaacと同じく`merge_dual_servos:=true`），各ジョイントは同名のMJCFアクチュエータを駆動する．コントローラはGazeboと同じ6つ（`controllers_merged.yaml`）．スワーブ台車は実機と同様に`sobit_pro_control`が`cmd_vel`をステアの軌道（位置アクチュエータ）とホイール速度（速度アクチュエータ）に変換する．`angular.z`はREP-103の符号のまま（Gazeboのような反転はない）．
-出現前に，[mujoco_plugins.yaml](sobit_pro_bringup/config/mujoco_plugins.yaml)（トピックは`sobit_pro.robot.yaml`に従う）のカメラとLiDARのトピックとフレームをサーバに設定する．無効にしたカメラは要求時のみ描画される（`policy: polled`）．LiDARは`enable_lidar`に関わらず配信され，カメラはすべてワールドの`camera_rate`（`sim_world.launch.py`）で描画される．
+出現前に，[mujoco_plugins.yaml](sobit_pro_bringup/config/mujoco_plugins.yaml)（トピックは`sobit_pro.robot.yaml`に従う）のカメラとLiDARのトピックとフレームをサーバに設定する．無効にしたストリームはトピックを持たず，カラーとデプスの両方を無効にしたカメラは描画されない（`policy: disabled`）．`enable_lidar:=false`ではLiDARをROSに配信しない．カメラはすべてワールドの`camera_rate`（`sim_world.launch.py`）で描画される．
 
 **既知の違い**：
 
@@ -204,13 +206,13 @@ ros2 launch sobit_pro_bringup sim_minimal.launch.py enable_arm:=false enable_han
 ```
 
 > [!NOTE]
-> `use_serial_urg`はLAN式通信の場合は`True`に，USB式通信の場合は`False`に設定してください．
+> 実機では，URG（LiDAR）をLANで接続する場合は`use_serial_urg`を`False`（デフォルト，[ethernet_urg_node_params.yaml](sobit_pro_bringup/config/ethernet_urg_node_params.yaml)）に，USBで接続する場合は`True`（[serial_urg_node_params.yaml](sobit_pro_bringup/config/serial_urg_node_params.yaml)）に設定してください．
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
 ### カメラのみを使用する場合
 
-SOBIT PROに取り付けられたカメラ単体で動かすことができる.xtionの場合は以下のとおりである。
+SOBIT PROに取り付けられたカメラ単体で動かすことができる．Xtionの場合は以下のとおりである．
 ```sh
 ros2 launch sobit_pro_bringup xtion.launch.py
 ```
@@ -222,7 +224,7 @@ ros2 launch sobit_pro_bringup xtion.launch.py
 実機を動かす前段階として，Rviz上でSOBIT PROを可視化し，ロボットの構成を表示できる．
 
 ```sh
-ros2 launch sobit_pro_description display.launch
+ros2 launch sobit_pro_description display.launch.py
 ```
 
 正常に動作した場合は，次のようにRvizが表示される．
@@ -327,7 +329,8 @@ SOBIT PROのジョイント名は以下の通りです．
 [pose_list.yaml](sobit_pro_library/config/pose_list.yaml)というファイルでポーズの追加・編集ができる．以下のようなフォーマットである．
 
 ```yaml
-ros_parameters:
+/**:
+  ros__parameters:
     poses:
      - pose_name
 
@@ -352,7 +355,7 @@ SOBIT PROの移動機構を動かすための情報まとめである．
 
 #### 動作関数
 
-1.  `move_wheel_linear` : 並進（前進・後退・左右並進のみ）に移動させる．(弧度法:meters)
+1.  `move_wheel_linear` : 並進（前進・後退・左右並進のみ）に移動させる．(単位：m)
     ```cpp
     # MoveWheelLinear.action
     # Goal
@@ -368,7 +371,7 @@ SOBIT PROの移動機構を動かすための情報まとめである．
     geometry_msgs/Point current_point               # Distance traveled to date
     builtin_interfaces/Duration move_time           # Time taken to date
     ```  
-2.  `move_wheel_rotate` : 回転運動を行う．(弧度法：Radian)
+2.  `move_wheel_rotate` : 回転運動を行う．(単位：rad)
     ```cpp
     # MoveWheelRotate.action
     # Goal

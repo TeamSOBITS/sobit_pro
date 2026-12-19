@@ -30,8 +30,8 @@
         <li><a href="#head-camera-swap">Head Camera Swap</a></li>
         <li><a href="#how-to-launch-the-simulator">How to Launch the Simulator</a></li>
         <li><a href="#run-on-mujoco">Run on MuJoCo</a></li>
-        <li><a href="#if-only-using-mobile-mechanism">If only using mobile mechanism</a></li>
-        <li><a href="#if-only-using-camera">If only using camera</a></li>
+        <li><a href="#if-only-using-the-mobile-base">If Only Using the Mobile Base</a></li>
+        <li><a href="#if-only-using-the-camera">If Only Using the Camera</a></li>
         <li><a href="#visualization-on-rviz">Visualization on Rviz</a></li>
       </ul>
     </li>
@@ -48,7 +48,7 @@
         <li><a href="#how-to-download-3d-parts">How to Download 3D Parts</a></li>
         <li><a href="#electronic-circuit-diagram">Electronic Circuit Diagram</a></li>
         <li><a href="#robot-assembly">Robot Assembly</a></li>
-        <li><a href="#robot-features">Robot Features</a></li>
+        <li><a href="#features">Features</a></li>
         <li><a href="#bill-of-materials-bom">Bill of Materials (BOM)</a></li>
       </ul>
     </li>
@@ -122,7 +122,7 @@ Please prepare the following environment before proceeding with the installation
 <!-- LAUNCH AND USAGE -->
 ## Launch and Usage
 
-To launch the real robot, execute [real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py). `enable_viz:=rviz` (or `rerun`, `foxglove`) also opens a [sobits_viz](https://github.com/TeamSOBITS/sobits_viz) viewer.
+To launch the real robot, execute [real_minimal.launch.py](sobit_pro_bringup/launch/real_minimal.launch.py). `enable_viz:=rviz` (or `rerun`, `foxglove`) also opens a [sobits_viz](https://github.com/TeamSOBITS/sobits_viz) viewer (`install.sh` does not clone sobits_viz: clone it into the workspace `src` first).
 
 ```sh
 ros2 launch sobit_pro_bringup real_minimal.launch.py head_cam_type:=xtion enable_viz:=rviz
@@ -152,12 +152,14 @@ ros2 launch sobit_pro_bringup sim_minimal.launch.py head_cam_type:=femtobolt
 ros2 launch sobit_pro_bringup sim_minimal.launch.py world_model:=rcw2026_arena enable_viz:=rviz
 ```
 
+For Isaac Sim, start the runner on the host first (`~/colcon_ws/src/urdf2usd_ros/scripts/isaac_sim.sh`; host setup in the [sobits_sim_worlds README](https://github.com/TeamSOBITS/sobits_sim_worlds#isaac-sim)), then run `sim_minimal.launch.py simulator:=isaac`: it loads the world, spawns `<asset_root>/usd/robots/sobit_pro/sobit_pro.usd` (or `robot_usd`) and starts the ROS side. `spawn_only:=true` keeps the world already open in the Isaac GUI and `wait_timeout` (default `120`) is how long it waits for the runner. A sensor flag set to `false` also switches that sensor off inside Isaac.
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 
 ### Run on MuJoCo
 
-MuJoCo runs inside the container through the SOBITS fork of [mujoco_ros2_control](https://github.com/ros-controls/mujoco_ros2_control) (branch `feat/runtime-spawn`, built from source: the `ros-jazzy-mujoco-ros2-control` release has no `mujoco_sim_server`); the host needs nothing.
+MuJoCo runs inside the container through the SOBITS fork of [mujoco_ros2_control](https://github.com/TeamSOBITS/mujoco_ros2_control) (branch `main`, cloned by the sobits_sim_worlds `install.sh` and built from source: the `ros-jazzy-mujoco-ros2-control` release has no `mujoco_sim_server`); the host needs nothing.
 World first, robot later: `mujoco_sim_server` (sobits_sim_worlds `sim_world.launch.py`) loads the world, steps the physics, publishes `/clock` and serves `simulation_interfaces` under `/mujoco_sim_server`; `robot.launch.py simulator:=mujoco` spawns the robot MJCF into it, runs its own `controller_manager` and deletes the robot again when it stops. There is no Simulate window: watch through the robot's cameras or a viewer (`enable_viz`).
 
 ```sh
@@ -172,10 +174,10 @@ ros2 launch sobit_pro_bringup robot.launch.py simulator:=mujoco mujoco_robot:=<a
 `sim_minimal` starts `sim_world.launch.py` with the world (`<asset_root>/mjcf/<world>[_closed]/`) and `robot.launch.py` with the robot MJCF (`<asset_root>/mjcf/robots/sobit_pro/sobit_pro.xml`) at the spawn pose.
 The robot MJCF is exported from the Isaac USD (merged dual servos) by urdf2usd_ros (`scripts/usd2mjcf.py --robot sobit_pro`, MuJoCo-only settings under `mjcf:` in its `config/sobit_pro.yaml`) and copied into `export/` by `sobits_sim_worlds/scripts/import_robot_assets.py --robot sobit_pro`.
 
-[sim_minimal.launch.py](sobit_pro_bringup/launch/sim_minimal.launch.py) `simulator:=mujoco` takes the spawn pose, the module/sensor flags (plus `enable_hand_cam_*` / `enable_plate_cam_*` as for Isaac, without `head_cam_type`: the MJCF has the Xtion), `enable_viz`, `world_model`, `world_closed` and `asset_root` (as for Isaac).
+[sim_minimal.launch.py](sobit_pro_bringup/launch/sim_minimal.launch.py) `simulator:=mujoco` takes the spawn pose, the module/sensor flags (plus `enable_hand_cam_*` / `enable_plate_cam_*` as for Isaac, without `head_cam_type`: the MJCF has the Xtion), `enable_viz`, `world_model`, `world_closed`, `asset_root` (as for Isaac), `robot_mjcf` (empty: `<asset_root>/mjcf/robots/sobit_pro/sobit_pro.xml`) and `mujoco_plugins_config` (empty: [mujoco_plugins.yaml](sobit_pro_bringup/config/mujoco_plugins.yaml)).
 
 The URDF switches the `ros2_control` block to `SimEntitySystem` (`simulator:=mujoco`), which exchanges joint states and position / velocity commands with the spawned robot in the server (with `merge_dual_servos:=true` as for Isaac); each joint drives the MJCF actuator of the same name, and the same six controllers as in Gazebo run (`controllers_merged.yaml`). The swerve base works as on the robot: `sobit_pro_control` turns `cmd_vel` into steer trajectories (position actuators) and wheel velocities (velocity actuators); `angular.z` keeps the REP-103 sign (no flip as in Gazebo).
-Before the spawn, the camera and lidar topics and frames of [mujoco_plugins.yaml](sobit_pro_bringup/config/mujoco_plugins.yaml) (topics as in `sobit_pro.robot.yaml`) are set on the server; a disabled camera is only rendered on request (`policy: polled`). The server publishes the lidars whatever `enable_lidar` says and renders every camera at the world's `camera_rate` (`sim_world.launch.py`).
+Before the spawn, the camera and lidar topics and frames of [mujoco_plugins.yaml](sobit_pro_bringup/config/mujoco_plugins.yaml) (topics as in `sobit_pro.robot.yaml`) are set on the server; a disabled stream gets no topic and a camera with both streams off is not rendered (`policy: disabled`), `enable_lidar:=false` keeps the lidar off ROS, and every camera renders at the world's `camera_rate` (`sim_world.launch.py`).
 
 **Known differences**:
 
@@ -203,7 +205,7 @@ ros2 launch sobit_pro_bringup sim_minimal.launch.py enable_arm:=false enable_han
 ```
 
 > [!NOTE]
-> Set `use_serial_urg` to `True` when using LAN communication, and `False` when using USB communication.
+> On the real robot, set `use_serial_urg` to `False` (default) when the URG lidar is connected over LAN ([ethernet_urg_node_params.yaml](sobit_pro_bringup/config/ethernet_urg_node_params.yaml)), and `True` when it is connected over USB ([serial_urg_node_params.yaml](sobit_pro_bringup/config/serial_urg_node_params.yaml)).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -327,7 +329,8 @@ Poses can be added and edited in the file [pose_list.yaml](sobit_pro_library/con
 The format is as follows.
 
 ```yaml
-ros_parameters:
+/**:
+  ros__parameters:
     poses:
      - pose_name
 
@@ -515,7 +518,7 @@ Distributed under the MIT License. See `LICENSE.txt` for more information.
 
 
 <!-- ACKNOWLEDGMENTS -->
-## Acknowledgments
+## References
 
 * [Dynamixel SDK](https://emanual.robotis.com/docs/en/software/dynamixel/dynamixel_sdk/overview/)
 * [ROS Jazzy](https://docs.ros.org/en/jazzy/index.html#)
