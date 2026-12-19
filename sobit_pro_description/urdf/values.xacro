@@ -10,6 +10,7 @@
 
   <!-- Stall torque [Nm] at 12 V (ROBOTIS datasheets) -->
   <!-- XM430 servos are XM430-W350 (arm, steer); 4.1 N m and 46 rpm (4.82 rad/s) at 12 V -->
+  <!-- Dual-servo joints (servo_count 2) double the torque only; velocity stays one servo's -->
   <xacro:property name="xm540_w150_stall" value="7.3" />
   <xacro:property name="xm430_w350_stall" value="4.1" />
   <xacro:property name="xm430_w210_stall" value="3.0" />
