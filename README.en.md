@@ -449,8 +449,8 @@ TBD
 | IMU | LSM6DSMUS |
 | Speaker | Mono Speaker |
 | Microphone | Condenser Microphone |
-| Actuator (Arm) | 2 x XM540-W150, 6 x XM430-W320 |
-| Actuator (movement mechanism) | 4 x XM430-W320, 4 x XM430-W210 |
+| Actuator (Arm) | 2 x XM540-W150, 6 x XM430-W350 |
+| Actuator (movement mechanism) | 4 x XM430-W350, 4 x XM430-W210 |
 | Power Supply | 2 x Makita 6.0Ah 18V |
 | PC Connection | USB |
 
