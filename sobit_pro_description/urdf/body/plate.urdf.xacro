@@ -23,13 +23,7 @@
           <box size="0.3 0.3 0.009" />
         </geometry>
       </collision>
-      <inertial>
-        <origin xyz="0.0 0.0 -${0.009/2}" rpy="0.0 0.0 0.0" />
-        <mass value="0.08" />
-        <inertia ixx="${1/12*0.08*(0.3**2+0.009**2)}" ixy="0.0" ixz="0.0"
-                 iyy="${1/12*0.08*(0.3**2+0.009**2)}" iyz="0.0"
-                 izz="${1/12*0.08*(0.3**2+0.3**2)}" />
-      </inertial>
+      <xacro:link_inertial link="${prefix}_bottom_link" />
     </link>
 
 
@@ -53,13 +47,7 @@
           <box size="0.3 0.3 0.009" />
         </geometry>
       </collision>
-      <inertial>
-        <origin xyz="0.0 0.0 -${0.009/2}" rpy="0.0 0.0 0.0" />
-        <mass value="0.08" />
-        <inertia ixx="${1/12*0.08*(0.3**2+0.009**2)}" ixy="0.0" ixz="0.0"
-                 iyy="${1/12*0.08*(0.3**2+0.009**2)}" iyz="0.0"
-                 izz="${1/12*0.08*(0.3**2+0.3**2)}" />
-      </inertial>
+      <xacro:link_inertial link="${prefix}_middle_link" />
     </link>
     
 
@@ -83,13 +71,7 @@
           <box size="0.3 0.3 0.009" />
         </geometry>
       </collision>
-      <inertial>
-        <origin xyz="0.0 0.0 -${0.009/2}" rpy="0.0 0.0 0.0" />
-        <mass value="0.08" />
-        <inertia ixx="${1/12*0.08*(0.3**2+0.009**2)}" ixy="0.0" ixz="0.0"
-                 iyy="${1/12*0.08*(0.3**2+0.009**2)}" iyz="0.0"
-                 izz="${1/12*0.08*(0.3**2+0.3**2)}" />
-      </inertial>
+      <xacro:link_inertial link="${prefix}_top_link" />
     </link>
 
   </xacro:macro>

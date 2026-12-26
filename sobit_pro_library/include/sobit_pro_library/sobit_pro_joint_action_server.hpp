@@ -162,6 +162,7 @@ private:
   static constexpr double ARM_LENTGH = ARM_UPPER+ARM_INNER+ARM_LOWER;
 
   std::vector<PoseParams> poses_;
+  bool dual_servo_twins_ = true;
   std::map<std::string, double> init_joint_state_;
   std::map<std::string, double> curt_joint_state_;
 

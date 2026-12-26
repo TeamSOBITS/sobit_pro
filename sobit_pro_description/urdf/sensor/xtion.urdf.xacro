@@ -57,12 +57,7 @@
           <box size="0.0730 0.2760 0.0720"/>
         </geometry>
       </collision>
-      <inertial>
-        <mass value="0.170"/>
-        <origin xyz="0 0 0"/>
-        <inertia ixx="0.001152600" ixy="0.0" ixz="0.0"
-                 iyy="0.000148934" iyz="0.0" izz="0.001154654"/>
-      </inertial>
+      <xacro:link_inertial link="${prefix}_link" />
     </link>
 
     <joint name="${prefix}_depth_joint" type="fixed">

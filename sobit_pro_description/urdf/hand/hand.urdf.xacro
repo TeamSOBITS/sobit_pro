@@ -31,13 +31,7 @@
           <box size="0.06102 0.102 0.0745" />
         </geometry>
       </collision>
-      <inertial>
-        <origin xyz="${0.0215+(0.08251-0.0215)/2} 0.0 ${(0.0415-0.033)/2}" rpy="0.0 0.0 ${M_PI/2}" />
-        <mass value="0.08" />
-        <inertia ixx="${1/12*0.08*(0.06102**2+0.0745**2)}" ixy="0.0" ixz="0.0"
-                 iyy="${1/12*0.08*(0.102**2  +0.0745**2)}" iyz="0.0"
-                 izz="${1/12*0.08*(0.06102**2+0.102**2)}" />
-      </inertial>
+      <xacro:link_inertial link="${prefix_hand}_base_link" />
     </link>
   
 
@@ -47,7 +41,7 @@
       <child link="${prefix_hand}_inner_l_link" />
       <origin xyz="0.0631932 0.0151495 0.0372231" rpy="0.0 0.0 0.0" />
       <axis xyz="0.0 0.0 1.0" />
-      <limit lower="0" upper="${M_PI/2.0}" effort="1.0" velocity="4.796165"/>
+      <limit lower="0" upper="${M_PI/2.0}" effort="${xm430_w350_stall * finger_effort_ratio}" velocity="4.796165"/>
       <mimic joint="${prefix_hand}_joint" multiplier="-1.0" offset="0" />
       <!-- <dynamics damping="50.0" friction="5.0"/> -->
     </joint>
@@ -66,13 +60,7 @@
           <box size="${0.06006-0.0071} 0.01 0.066" />
         </geometry>
       </collision>
-      <inertial>
-        <origin xyz="${0.05408+(0.06006-0.00707)/2} 0.0 -${0.066/2}" rpy="0.0 0.0 ${M_PI/2}" />
-        <mass value="0.08" />
-        <inertia ixx="${1/12*0.08*((0.06006-0.0071)**2+0.066**2)}" ixy="0.0" ixz="0.0"
-                 iyy="${1/12*0.08*(0.01**2+0.066**2)}"             iyz="0.0"
-                 izz="${1/12*0.08*((0.06006-0.0071)**2+0.01**2)}" />
-      </inertial>
+      <xacro:link_inertial link="${prefix_hand}_inner_l_link" />
     </link>
     </xacro:if>
 
@@ -82,7 +70,7 @@
       <child link="${prefix_hand}_link" />
       <origin xyz="0.0631932 -0.0151495 0.0372231" rpy="0.0 0.0 0.0" />
       <axis xyz="0.0 0.0 1.0" />
-      <limit lower="${-M_PI/2.0}" upper="0" effort="1.0" velocity="4.796165" />
+      <limit lower="${-M_PI/2.0}" upper="0" effort="${xm430_w350_stall * finger_effort_ratio}" velocity="4.796165" />
 
     </joint>
 
@@ -100,13 +88,7 @@
           <box size="${0.06006-0.0071} 0.01 0.066" />
         </geometry>
       </collision>
-      <inertial>
-        <origin xyz="${0.05408+(0.06006-0.00707)/2} 0.0 -${0.066/2}" rpy="0.0 0.0 ${M_PI/2}" />
-        <mass value="0.08" />
-        <inertia ixx="${1/12*0.08*((0.06006-0.0071)**2+0.066**2)}" ixy="0.0" ixz="0.0"
-                 iyy="${1/12*0.08*(0.01**2+0.066**2)}"             iyz="0.0"
-                 izz="${1/12*0.08*((0.06006-0.0071)**2+0.01**2)}" />
-      </inertial>
+      <xacro:link_inertial link="${prefix_hand}_link" />
     </link>
 
 
@@ -117,7 +99,7 @@
       <origin xyz="0.043193 0.04015 0.0282231" rpy="0.0 0.0 0.0" />
       <axis xyz="0.0 0.0 1.0" />
       <mimic joint="${prefix_hand}_joint" multiplier="-1.0" offset="0" />
-      <limit lower="0" upper="${M_PI/2.0}" effort="1.0" velocity="4.796165"/>
+      <limit lower="0" upper="${M_PI/2.0}" effort="${xm430_w350_stall * finger_effort_ratio}" velocity="4.796165"/>
     </joint>
 
     <link name="${prefix_hand}_outer_l_link">
@@ -134,13 +116,7 @@
           <box size="0.04281 0.01 0.056" />
         </geometry>
       </collision>
-      <inertial>
-        <origin xyz="${0.06123+0.04281/2} 0.0 -${0.056/2}" rpy="0.0 0.0 ${M_PI/2}" />
-        <mass value="0.08" />
-        <inertia ixx="${1/12*0.08*(0.04281**2+0.056**2)}" ixy="0.0" ixz="0.0"
-                 iyy="${1/12*0.08*(0.01**2   +0.056**2)}" iyz="0.0"
-                 izz="${1/12*0.08*(0.04281**2+0.01**2)}" />
-      </inertial>
+      <xacro:link_inertial link="${prefix_hand}_outer_l_link" />
     </link>
   </xacro:if>
 
@@ -150,7 +126,7 @@
       <child link="${prefix_hand}_outer_r_link" />
       <origin xyz="0.043193 -0.04015 0.0282231" rpy="0.0 0.0 0.0" />
       <axis xyz="0.0 0.0 1.0" />
-      <limit lower="${-M_PI/2.0}" upper="0" effort="1.0" velocity="4.796165"/>
+      <limit lower="${-M_PI/2.0}" upper="0" effort="${xm430_w350_stall * finger_effort_ratio}" velocity="4.796165"/>
       <mimic joint="${prefix_hand}_joint" multiplier="1.0" offset="0" />
     </joint>
 
@@ -168,13 +144,7 @@
           <box size="0.04281 0.01 0.056" />
         </geometry>
       </collision>
-      <inertial>
-        <origin xyz="${0.06123+0.04281/2} 0.0 -${0.056/2}" rpy="0.0 0.0 ${M_PI/2}" />
-        <mass value="0.08" />
-        <inertia ixx="${1/12*0.08*(0.04281**2+0.056**2)}" ixy="0.0" ixz="0.0"
-                 iyy="${1/12*0.08*(0.01**2   +0.056**2)}" iyz="0.0"
-                 izz="${1/12*0.08*(0.04281**2+0.01**2)}" />
-      </inertial>
+      <xacro:link_inertial link="${prefix_hand}_outer_r_link" />
     </link>
   </xacro:if>
 
@@ -185,7 +155,7 @@
       <origin xyz="0.114316 0.0 -0.027729" rpy="0.0 0.0 0.0" />
       <axis xyz="0.0 0.0 1.0" />
       <mimic joint="${prefix_hand}_joint" multiplier="1.0" offset="0" />
-      <limit lower="${-M_PI/2.0}" upper="0" effort="4.1" velocity="4.796165" />
+      <limit lower="${-M_PI/2.0}" upper="0" effort="${xm430_w350_stall * finger_effort_ratio}" velocity="4.796165" />
       <!-- <dynamics damping="0.05" friction="0.0"/> -->
     </joint>
 
@@ -203,13 +173,7 @@
           <box size="${0.012042+0.061128} 0.01137 0.044" />
         </geometry>
       </collision>
-      <inertial>
-        <origin xyz="${0.007071+(0.012042+0.061128)/2} 0.0 -${0.018/2}" rpy="0.0 0.0 ${M_PI/2}" />
-        <mass value="0.08" />
-        <inertia ixx="${1/12*0.08*((0.012042+0.061128)**2+0.044**2)}" ixy="0.0" ixz="0.0"
-                 iyy="${1/12*0.08*(0.01137**2+0.044**2)}"             iyz="0.0"
-                 izz="${1/12*0.08*((0.012042+0.061128)**2+0.01137**2)}" />
-      </inertial>
+      <xacro:link_inertial link="${prefix_hand}_${prefix_finger}_l_link" />
     </link>
 
 
@@ -219,7 +183,7 @@
       <origin xyz="0.114316 0.0 -0.027729" rpy="0.0 0.0 0.0" />
       <axis xyz="0.0 0.0 1.0" />
       <mimic joint="${prefix_hand}_joint" multiplier="-1.0" offset="0" />
-      <limit lower="0" upper="${M_PI/2.0}" effort="4.1" velocity="4.796165" />
+      <limit lower="0" upper="${M_PI/2.0}" effort="${xm430_w350_stall * finger_effort_ratio}" velocity="4.796165" />
       <!-- <dynamics damping="50.0" friction="5.0"/> -->
     </joint>
 
@@ -237,13 +201,7 @@
           <box size="${0.012042+0.061128} 0.01137 0.044" />
         </geometry>
       </collision>
-      <inertial>
-        <origin xyz="${0.007071+(0.012042+0.061128)/2} 0.0 -${0.018/2}" rpy="0.0 0.0 ${M_PI/2}" />
-        <mass value="0.08" />
-        <inertia ixx="${1/12*0.08*((0.012042+0.061128)**2+0.044**2)}"   ixy="0.0" ixz="0.0"
-                 iyy="${1/12*0.08*(0.01137**2+0.044**2)}"               iyz="0.0"
-                 izz="${1/12*0.08*((0.012042+0.061128)**2+0.01137**2)}" />
-      </inertial>
+      <xacro:link_inertial link="${prefix_hand}_${prefix_finger}_r_link" />
     </link>
    </xacro:if>
 

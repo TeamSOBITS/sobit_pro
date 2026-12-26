@@ -1,0 +1,43 @@
+# Head camera: Orbbec Femto Bolt (head_cam_type:=femtobolt), orbbec_camera_node started by robot.launch.py.
+# Values of orbbec_camera's femto_bolt.launch.py unless noted. robot.launch.py overrides camera_name, the optical
+# frame ids, enable_color, enable_depth and enable_point_cloud.
+/**:
+  ros__parameters:
+    serial_number: ""               # empty = first Orbbec device found
+    usb_port: ""
+
+    # TF comes from the URDF (camera_head_femtobolt.urdf.xacro, nominal extrinsics), as for the Xtion
+    publish_tf: false
+    tf_publish_rate: 0.0
+
+    enable_color: true
+    color_width: 1280
+    color_height: 720
+    color_fps: 30
+    color_format: MJPG
+    enable_color_auto_exposure: true
+
+    # NFOV unbinned 640x576, registered to colour (the Gazebo sensor and the Xtion likewise): depth/image_raw is
+    # on the colour pixel grid, in head_camera_color_optical_frame
+    enable_depth: true
+    depth_width: 640
+    depth_height: 576
+    depth_fps: 30
+    depth_format: Y16
+    depth_registration: true
+    align_mode: SW
+
+    enable_ir: false
+    enable_accel: false
+    enable_gyro: false
+
+    # depth/points (xyz) in the colour optical frame, ordered (indexed by pixel)
+    enable_point_cloud: true
+    enable_colored_point_cloud: false
+    ordered_pc: true
+
+    enable_frame_sync: true
+    use_hardware_time: true
+    enable_ldp: true
+    enable_soft_filter: true
+    log_level: none
